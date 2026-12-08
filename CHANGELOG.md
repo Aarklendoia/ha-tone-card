@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### Features
+
+* show the four weekly programs as week × hour grids ([#15](https://github.com/Aarklendoia/ha-tone-card/issues/15)) ([2bbb572](https://github.com/Aarklendoia/ha-tone-card/commit/2bbb572c72b9db27cac67fc8c0250317759cc6fb))
+
 ## [0.3.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 
