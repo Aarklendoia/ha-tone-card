@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+
+### Features
+
+* translate aldes_usb gateway messages into French ([#13](https://github.com/Aarklendoia/ha-tone-card/issues/13)) ([ab25a46](https://github.com/Aarklendoia/ha-tone-card/commit/ab25a464b6e87df150ddef65b71e74d0d24bd231))
+
 ## [0.2.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.1.1...v0.2.0) (2026-12-08)
 
 
