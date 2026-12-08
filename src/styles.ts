@@ -417,6 +417,7 @@ export const styles = css`
   .stat.s-heat .label ha-icon { color: var(--tone-heat); }
   .stat.s-cool .label ha-icon { color: var(--tone-cool); }
   .stat.s-dhw .label ha-icon { color: var(--tone-dhw); }
+  .stat.s-backup .label ha-icon { color: var(--warning-color, #ffa600); }
   .stat .value { font-size: 1.1em; font-weight: 500; }
   .stat .value small { font-size: 0.7em; font-weight: 400; color: var(--secondary-text-color); }
   .stat .cost { font-size: 0.75em; color: var(--secondary-text-color); }

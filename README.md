@@ -116,6 +116,7 @@ rooms:
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
 | `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
+| `energy.heating_backup`, `energy.dhw_backup` | Consommation de l'appoint électrique (TOUG : « Conso chauffage appoint », « Conso eau chaude appoint »), additionnée dans une tuile « Appoint ». |
 | `programs.a` … `programs.d` | Plannings des programmes A, B (chauffage), C et D (clim), affichés en grilles semaine × heure dans une section repliée par défaut, dont le titre indique le programme en cours. Formats lus : capteurs `program_x_schedule` d'aldes_usb, et texte « Lundi : 7h-9h, 17h-22h » de la TOUG. Un texte non reconnu est affiché tel quel. |
 | `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances : dates programmées et bouton d'annulation. |
 | `vacation.departure_input`, `vacation.return_input`, `vacation.program` | Programmation des vacances : la carte écrit les dates saisies dans les deux entités `datetime`, puis appuie sur le bouton `program` s'il est configuré. aldes_usb : `vacation_departure_draft`, `vacation_return_draft` et `program_vacation`, détectés automatiquement. Le départ doit être dans le futur et le retour après le départ. Sans ces entités, le bandeau n'apparaît que si des dates sont définies. |
