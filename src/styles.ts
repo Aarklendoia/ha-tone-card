@@ -416,6 +416,10 @@ export const styles = css`
   .stat .value small { font-size: 0.7em; font-weight: 400; color: var(--secondary-text-color); }
   .stat .cost { font-size: 0.75em; color: var(--secondary-text-color); }
   .energy.loading .stat { opacity: 0.5; }
+  .energy.tech { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .tech-now { text-transform: none; letter-spacing: normal; font-size: 1.1em; font-weight: 500; }
+  .tech-now.on { color: var(--tone-brand); }
+  .tech-empty { margin-top: 8px; font-size: 0.85em; color: var(--secondary-text-color); font-style: italic; }
   .energy-title { flex-wrap: wrap; }
   .periods {
     margin-left: auto;

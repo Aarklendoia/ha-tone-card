@@ -13,7 +13,8 @@ Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. 
 - l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost ;
 - l'**énergie et les coûts** (chauffage, froid, ECS, total), pour le jour, la semaine, le mois, l'année ou depuis la mise en service ;
 - les **programmes** A à D : planning de la semaine heure par heure (lecture seule) ;
-- les **vacances** : dates de départ et de retour, programmation depuis la carte et annulation.
+- les **vacances** : dates de départ et de retour, programmation depuis la carte et annulation ;
+- une section **Technique** : fréquence du compresseur, températures du circuit frigorifique, ventilateur.
 
 Deux passerelles locales sont prises en charge :
 
@@ -118,7 +119,8 @@ rooms:
 | `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances : dates programmées et bouton d'annulation. |
 | `vacation.departure_input`, `vacation.return_input`, `vacation.program` | Programmation des vacances : la carte écrit les dates saisies dans les deux entités `datetime`, puis appuie sur le bouton `program` s'il est configuré. aldes_usb : `vacation_departure_draft`, `vacation_return_draft` et `program_vacation`, détectés automatiquement. Le départ doit être dans le futur et le retour après le départ. Sans ces entités, le bandeau n'apparaît que si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
-| `show_specs`, `show_energy`, `show_power_graph`, `show_programs` | `true` par défaut. |
+| `technical.*` | Section repliable « Technique » : `compressor_frequency`, `compressor_target_frequency`, `compressor_current`, `compressor_outlet_temperature`, `gas_temperature`, `outside_exchanger_temperature`, `indoor_fan_speed`. Seules les mesures disponibles s'affichent ; aldes_usb ne les reçoit qu'en suivi technique (rapport 0x24). |
+| `show_specs`, `show_energy`, `show_power_graph`, `show_programs`, `show_technical` | `true` par défaut. |
 
 Un éditeur visuel est fourni. Il permet aussi d'ajouter, de réordonner et de supprimer les pièces.
 

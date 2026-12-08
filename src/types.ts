@@ -46,6 +46,17 @@ export interface EnergyConfig {
   total?: string;
 }
 
+/** Mesures techniques (aldes_usb : rapport 0x24 « technical monitoring » ; TOUG : capteurs de la télécommande). */
+export interface TechnicalConfig {
+  compressor_frequency?: string;
+  compressor_target_frequency?: string;
+  compressor_current?: string;
+  compressor_outlet_temperature?: string;
+  gas_temperature?: string;
+  outside_exchanger_temperature?: string;
+  indoor_fan_speed?: string;
+}
+
 export interface VacationConfig {
   /** Dates programmées (sensor timestamp ou datetime). */
   departure?: string;
@@ -87,6 +98,7 @@ export interface ToneCardConfig {
   energy?: EnergyConfig;
   cost?: EnergyConfig;
   vacation?: VacationConfig;
+  technical?: TechnicalConfig;
   rooms?: RoomConfig[];
   show_specs?: boolean;
   show_energy?: boolean;
@@ -104,4 +116,6 @@ export interface ToneCardConfig {
   message_timeout?: number;
   /** Grilles hebdomadaires des programmes A..D (true par défaut). */
   show_programs?: boolean;
+  /** Section repliable des mesures techniques (true par défaut). */
+  show_technical?: boolean;
 }

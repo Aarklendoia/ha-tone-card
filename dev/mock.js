@@ -48,6 +48,13 @@ const states = Object.fromEntries([
   s("button.aldes_program_vacation", "unknown", {}),
   s("binary_sensor.aldes_data_available", "on", {}),
   s("sensor.aldes_protocol_status", "ready", {}),
+  s("sensor.aldes_compressor_frequency", 42, { unit_of_measurement: "Hz" }),
+  s("sensor.aldes_compressor_target_frequency", 50, { unit_of_measurement: "Hz" }),
+  s("sensor.aldes_compressor_outlet_temperature", 71.5, { unit_of_measurement: "°C" }),
+  s("sensor.aldes_gas_temperature", 18.2, { unit_of_measurement: "°C" }),
+  s("sensor.aldes_outside_exchanger_temperature", -1.4, { unit_of_measurement: "°C" }),
+  s("sensor.aldes_indoor_fan_speed", "unknown", {}),
+  s("sensor.toug_frequence_compresseur", "unknown", {}),
   s("sensor.outdoor", 4.3, { unit_of_measurement: "°C" }),
   // TOUG
   s("select.mode_air", "Confort Clim", { options: TOUG_MODES }),
@@ -130,6 +137,7 @@ const CONFIGS = [
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
     vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation", departure_input: "datetime.aldes_vacation_departure_draft", return_input: "datetime.aldes_vacation_return_draft", program: "button.aldes_program_vacation" },
+    technical: { compressor_frequency: "sensor.aldes_compressor_frequency", compressor_target_frequency: "sensor.aldes_compressor_target_frequency", compressor_outlet_temperature: "sensor.aldes_compressor_outlet_temperature", gas_temperature: "sensor.aldes_gas_temperature", outside_exchanger_temperature: "sensor.aldes_outside_exchanger_temperature", indoor_fan_speed: "sensor.aldes_indoor_fan_speed" },
     programs: { a: "sensor.aldes_program_a_schedule", b: "sensor.aldes_program_b_schedule", c: "sensor.aldes_program_c_schedule", d: "sensor.aldes_program_d_schedule" },
     rooms: [
       { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },
@@ -140,7 +148,7 @@ const CONFIGS = [
   },
   {
     type: "custom:tone-card", name: "TOUG AIR", model: "air", variant: "reversible", power: 6,
-    air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne", faults: "sensor.toug_defauts", filter: "sensor.toug_etat_filtre", defrost: "binary_sensor.toug_etat_degivrage",
+    air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne", technical: { compressor_frequency: "sensor.toug_frequence_compresseur" }, faults: "sensor.toug_defauts", filter: "sensor.toug_etat_filtre", defrost: "binary_sensor.toug_etat_degivrage",
     dhw_temperature_top: "sensor.toug_temperature_haut", dhw_temperature_bottom: "sensor.toug_temperature_bas",
     show_energy: false,
     rooms: [
