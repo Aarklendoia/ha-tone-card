@@ -119,6 +119,14 @@ export class ToneCard extends LitElement {
         return_input: find("datetime", "vacation_return_draft"),
         program: find("button", "program_vacation"),
       }),
+      technical: prune({
+        compressor_frequency: find("sensor", "compressor_frequency"),
+        compressor_target_frequency: find("sensor", "compressor_target_frequency"),
+        compressor_outlet_temperature: find("sensor", "compressor_outlet_temperature"),
+        gas_temperature: find("sensor", "gas_temperature"),
+        outside_exchanger_temperature: find("sensor", "outside_exchanger_temperature"),
+        indoor_fan_speed: find("sensor", "indoor_fan_speed"),
+      }),
       programs: prune({
         a: find("sensor", "program_a_schedule"),
         b: find("sensor", "program_b_schedule"),
@@ -251,6 +259,7 @@ export class ToneCard extends LitElement {
       c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
+      ...Object.values(c.technical ?? {}),
     ];
     for (const r of c.rooms ?? []) ids.push(r.climate, r.temperature, r.humidity, r.setpoint, ...asArray(r.vents));
     return ids.filter((x): x is string => !!x);
@@ -303,6 +312,7 @@ export class ToneCard extends LitElement {
         ${c.rooms?.length ? this._renderRooms() : nothing}
         ${c.model === "aquaair" && (c.dhw_mode || c.dhw_level) ? this._renderDhw() : nothing}
         ${c.show_energy && c.energy ? this._renderEnergy() : nothing}
+        ${c.show_technical !== false && c.technical ? this._renderTechnical() : nothing}
         ${c.show_specs ? this._renderSpecs() : nothing}
       </ha-card>
     `;
@@ -850,6 +860,63 @@ export class ToneCard extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  private _renderTechnical() {
+    const c = this._config!;
+    const t = this._t;
+    const tech = c.technical!;
+    const lang = this.hass?.locale?.language;
+    const num = (id?: string) => {
+      const e = this._st(id);
+      return isAvailable(e) && !Number.isNaN(Number(e!.state)) ? Number(e!.state) : undefined;
+    };
+    const fmt = (n: number, d = 0) => n.toLocaleString(lang, { maximumFractionDigits: d });
+    const unit = (id?: string, fallback = "") => this._st(id)?.attributes.unit_of_measurement ?? fallback;
+    const configured = Object.values(tech).filter(Boolean);
+    if (!configured.length) return nothing;
+
+    const freq = num(tech.compressor_frequency);
+    const target = num(tech.compressor_target_frequency);
+    const tiles: { icon: string; label: string; value: string; id: string }[] = [];
+    if (freq !== undefined || target !== undefined) {
+      const hz = unit(tech.compressor_frequency || tech.compressor_target_frequency, "Hz");
+      tiles.push({
+        icon: "mdi:sine-wave",
+        label: t("compressor"),
+        value: freq !== undefined && target !== undefined ? `${fmt(freq)} / ${fmt(target)} ${hz}` : `${fmt((freq ?? target)!)} ${hz}`,
+        id: (freq !== undefined ? tech.compressor_frequency : tech.compressor_target_frequency)!,
+      });
+    }
+    const add = (key: keyof typeof tech, icon: string, label: string, digits = 1) => {
+      const n = num(tech[key]);
+      if (n !== undefined) tiles.push({ icon, label, value: `${fmt(n, digits)} ${unit(tech[key])}`.trim(), id: tech[key]! });
+    };
+    add("compressor_current", "mdi:current-ac", t("compressor_current"));
+    add("compressor_outlet_temperature", "mdi:thermometer-high", t("compressor_outlet"));
+    add("gas_temperature", "mdi:thermometer-lines", t("gas_line"));
+    add("outside_exchanger_temperature", "mdi:hvac", t("outside_exchanger"));
+    add("indoor_fan_speed", "mdi:fan", t("indoor_fan"));
+
+    const running = freq !== undefined && freq > 0;
+    return html`<details class="tech-details">
+      <summary>
+        <ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("technical")}
+        ${freq !== undefined
+          ? html`<span class="tech-now ${running ? "on" : ""}">${running ? `${t("compressor")} ${fmt(freq)} ${unit(tech.compressor_frequency, "Hz")}` : t("compressor_stopped")}</span>`
+          : nothing}
+      </summary>
+      ${tiles.length
+        ? html`<div class="energy tech">
+            ${tiles.map(
+              (i) => html`<div class="stat" @click=${() => this._moreInfo(i.id)}>
+                <div class="label"><ha-icon .icon=${i.icon}></ha-icon>${i.label}</div>
+                <div class="value">${i.value}</div>
+              </div>`,
+            )}
+          </div>`
+        : html`<div class="tech-empty">${t("technical_empty")}</div>`}
+    </details>`;
   }
 
   private _renderSpecs() {

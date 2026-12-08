@@ -82,6 +82,26 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   },
   {
     type: "expandable",
+    name: "technical",
+    title: "Mesures techniques",
+    schema: [
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          "compressor_frequency",
+          "compressor_target_frequency",
+          "compressor_current",
+          "compressor_outlet_temperature",
+          "gas_temperature",
+          "outside_exchanger_temperature",
+          "indoor_fan_speed",
+        ].map((k) => entity(k, "sensor")),
+      },
+    ],
+  },
+  {
+    type: "expandable",
     name: "",
     title: "Affichage",
     schema: [
@@ -103,6 +123,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
         },
       },
       { type: "grid", name: "", schema: [{ name: "show_power_graph", selector: { boolean: {} } }, { name: "show_programs", selector: { boolean: {} } }] },
+      { name: "show_technical", selector: { boolean: {} } },
     ],
   },
 ];
@@ -155,6 +176,15 @@ const LABELS: Record<string, string> = {
   energy_period: "Période d'énergie par défaut",
   show_power_graph: "Courbe de puissance (24 h)",
   show_programs: "Programmes A à D",
+  show_technical: "Section Technique",
+  technical: "Mesures techniques",
+  compressor_frequency: "Fréquence compresseur",
+  compressor_target_frequency: "Fréquence visée compresseur",
+  compressor_current: "Courant compresseur",
+  compressor_outlet_temperature: "Température sortie compresseur",
+  gas_temperature: "Température ligne gaz",
+  outside_exchanger_temperature: "Température échangeur extérieur",
+  indoor_fan_speed: "Vitesse ventilateur intérieur",
   icon: "Icône",
   climate: "Thermostat (climate)",
   temperature: "Température mesurée",
@@ -210,6 +240,7 @@ export class ToneCardEditor extends LitElement {
       show_energy: true,
       show_power_graph: true,
       show_programs: true,
+      show_technical: true,
       ...this._config,
       power: this._config.power ? String(this._config.power) : undefined,
     };
