@@ -7,6 +7,7 @@ import { IMAGES, fallbackSvg, unitImage } from "./images";
 import { getCommonSpecs, getSpecs } from "./specs";
 import { styles } from "./styles";
 import { fetchPower, sparkline, type Point } from "./power-graph";
+import { gatewayMessage } from "./gateway-messages";
 import "./editor";
 
 const VERSION = "0.1.1"; // x-release-please-version
@@ -279,7 +280,9 @@ export class ToneCard extends LitElement {
               : nothing}
           </div>
           ${this._renderPowerGraph(air?.kind)}
-          ${isAvailable(msg) && msg!.state ? html`<div class="message">${msg!.state}</div>` : nothing}
+          ${isAvailable(msg) && msg!.state
+            ? html`<div class="message" title=${msg!.state}>${gatewayMessage(msg!.state, this.hass?.locale?.language ?? this.hass?.language)}</div>`
+            : nothing}
         </div>
       </div>
     `;
