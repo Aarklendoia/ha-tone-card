@@ -589,7 +589,7 @@ declare global {
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "tone-card",
-  name: "Aldes T.One",
+  name: "T-One Card",
   description: "Pilotage des PAC Aldes T.One AIR / AquaAIR : modes, pièces, bouches, eau chaude, énergie.",
   preview: true,
 });
