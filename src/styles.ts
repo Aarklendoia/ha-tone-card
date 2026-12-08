@@ -414,6 +414,28 @@ export const styles = css`
   .stat .value { font-size: 1.1em; font-weight: 500; }
   .stat .value small { font-size: 0.7em; font-weight: 400; color: var(--secondary-text-color); }
   .stat .cost { font-size: 0.75em; color: var(--secondary-text-color); }
+  .energy.loading .stat { opacity: 0.5; }
+  .energy-title { flex-wrap: wrap; }
+  .periods {
+    margin-left: auto;
+    display: inline-flex;
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    overflow: hidden;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .periods button {
+    font: inherit;
+    font-size: 1.1em;
+    color: var(--secondary-text-color);
+    background: none;
+    border: 0;
+    padding: 3px 9px;
+    cursor: pointer;
+  }
+  .periods button + button { border-left: 1px solid var(--divider-color); }
+  .periods button.active { color: #fff; background: var(--tone-brand); }
 
   /* --- Vacances --------------------------------------------------- */
   .vacation {

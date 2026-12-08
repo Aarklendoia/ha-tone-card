@@ -78,6 +78,18 @@ const hass = () => ({
   themes: { darkMode: location.hash.includes("dark") },
   async callWS(msg) {
     if (msg.type !== "recorder/statistics_during_period") return {};
+    if (msg.types?.includes("change")) {
+      // Une ligne par pas : variation proportionnelle à l'index actuel, pour des ordres de grandeur crédibles.
+      const step = { hour: 3600_000, day: 86400_000, month: 30 * 86400_000 }[msg.period];
+      const start = Date.parse(msg.start_time), out = {};
+      for (const id of msg.statistic_ids) {
+        const rows = [];
+        for (let t = start; t + step <= Date.now() || !rows.length; t += step) rows.push({ start: t, end: t + step, change: Number(states[id].state) / 2000 * (step / 3600_000) * (0.6 + Math.random() * 0.8) });
+        out[id] = rows;
+      }
+      await new Promise((r) => setTimeout(r, 300));
+      return out;
+    }
     // 24 h simulées par pas de 5 min : cycles du compresseur et une relance d'eau chaude.
     const start = Date.parse(msg.start_time), rows = [];
     for (let t = start; t < Date.now(); t += 300_000) {
