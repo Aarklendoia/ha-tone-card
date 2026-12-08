@@ -1,8 +1,8 @@
-# T-One Card
+# T.One Card
 
 <p align="center">
-  <img src="docs/screenshot-light.png" alt="T-One Card, thème clair" width="420">
-  <img src="docs/screenshot-dark.png" alt="T-One Card, thème sombre" width="420">
+  <img src="docs/screenshot-light.png" alt="T.One Card, thème clair" width="420">
+  <img src="docs/screenshot-dark.png" alt="T.One Card, thème sombre" width="420">
 </p>
 
 Carte Lovelace pour les pompes à chaleur air/air **Aldes T.One® AIR** et **T.One® AquaAIR**.
@@ -28,7 +28,7 @@ La carte ne code aucun libellé de mode en dur. Elle lit les `options` du select
 ### HACS (dépôt personnalisé)
 
 1. HACS › menu ⋮ › *Dépôts personnalisés* : ajoutez `https://github.com/Aarklendoia/ha-tone-card`, catégorie *Dashboard*.
-2. Installez **T-One Card**, puis rechargez le navigateur.
+2. Installez **T.One Card**, puis rechargez le navigateur.
 
 ### Manuelle
 
