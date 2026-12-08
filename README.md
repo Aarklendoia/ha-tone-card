@@ -1,5 +1,10 @@
 # T.One Card
 
+<p align="center">
+  <img src="docs/screenshot-light.png" alt="T.One Card, thème clair" width="420">
+  <img src="docs/screenshot-dark.png" alt="T.One Card, thème sombre" width="420">
+</p>
+
 Carte Lovelace pour les pompes à chaleur air/air **Aldes T.One® AIR** et **T.One® AquaAIR**.
 Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. Elle pilote :
 
