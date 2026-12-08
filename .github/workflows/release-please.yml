@@ -25,7 +25,10 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # HACS installs the card from the release asset tone-card.js.
+  # The Marketplace (HACS) installs the card from the release asset
+  # tone-card.js. release-please opens the release as a draft, which the
+  # Marketplace ignores, and it is published once the asset is attached:
+  # never a published release without its card.
   upload:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
@@ -38,6 +41,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: gh release upload "${{ needs.release-please.outputs.tag_name }}" dist/tone-card.js --clobber
+      - run: |
+          gh release upload "$TAG" dist/tone-card.js --clobber
+          gh release edit "$TAG" --draft=false --latest
         env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
           GH_TOKEN: ${{ github.token }}
