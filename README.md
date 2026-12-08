@@ -120,6 +120,7 @@ rooms:
 | `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances : dates programmées et bouton d'annulation. |
 | `vacation.departure_input`, `vacation.return_input`, `vacation.program` | Programmation des vacances : la carte écrit les dates saisies dans les deux entités `datetime`, puis appuie sur le bouton `program` s'il est configuré. aldes_usb : `vacation_departure_draft`, `vacation_return_draft` et `program_vacation`, détectés automatiquement. Le départ doit être dans le futur et le retour après le départ. Sans ces entités, le bandeau n'apparaît que si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
+| `tariffs.peak`, `tariffs.off_peak` | Tarifs de l'énergie réglés dans la PAC, affichés sous les coûts (aldes_usb : `peak_energy_tariff`, `off_peak_energy_tariff` ; TOUG : « Tarif Kwh » dans `peak`). |
 | `technical.*` | Section repliable « Technique » : `compressor_frequency`, `compressor_target_frequency`, `compressor_current`, `compressor_outlet_temperature`, `gas_temperature`, `outside_exchanger_temperature`, `indoor_fan_speed`. Seules les mesures disponibles s'affichent ; aldes_usb ne les reçoit qu'en suivi technique (rapport 0x24). |
 | `show_specs`, `show_energy`, `show_power_graph`, `show_programs`, `show_technical` | `true` par défaut. |
 

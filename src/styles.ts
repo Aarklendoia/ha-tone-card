@@ -416,6 +416,19 @@ export const styles = css`
   .stat .value small { font-size: 0.7em; font-weight: 400; color: var(--secondary-text-color); }
   .stat .cost { font-size: 0.75em; color: var(--secondary-text-color); }
   .energy.loading .stat { opacity: 0.5; }
+  .tariffs {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+  }
+  .tariffs ha-icon { --mdc-icon-size: 16px; margin-right: -8px; }
+  .tariffs span + span::before { content: "·"; margin-right: 14px; margin-left: -8px; }
+  .tariffs span { cursor: pointer; }
+  .tariffs b { color: var(--primary-text-color); font-weight: 500; }
   .energy.tech { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .tech-now { text-transform: none; letter-spacing: normal; font-size: 1.1em; font-weight: 500; }
   .tech-now.on { color: var(--tone-brand); }
