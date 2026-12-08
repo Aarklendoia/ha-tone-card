@@ -9,7 +9,7 @@ import { styles } from "./styles";
 import { fetchPower, sparkline, type Point } from "./power-graph";
 import { ENERGY_PERIODS, fetchPeriodChanges, type EnergyPeriod } from "./energy";
 import { gatewayMessage } from "./gateway-messages";
-import { dayRanges, parseSchedule } from "./schedule";
+import { dayRanges, parseSchedule, toDataset, type WeekGrid } from "./schedule";
 import "./editor";
 
 const VERSION = "0.11.0"; // x-release-please-version
@@ -52,6 +52,10 @@ export class ToneCard extends LitElement {
   @state() private _energy?: Record<string, number>;
   private _energyFor?: string;
   private _energyAt = 0;
+  /** Programme en cours d'édition : grille modifiée, valeur peinte pendant un glissé. */
+  @state() private _progEdit?: { key: string; week: WeekGrid; paint?: boolean; busy?: boolean; error?: string };
+  /** Programmes envoyés, affichés tels quels tant que le capteur n'a pas changé (60 s au plus). */
+  @state() private _progSent: Record<string, { week: WeekGrid; text: string; at: number }> = {};
   @state() private _vacForm?: { dep: string; ret: string; error?: string; busy?: boolean };
 
   static styles = styles;
@@ -138,6 +142,10 @@ export class ToneCard extends LitElement {
         b: find("sensor", "program_b_schedule"),
         c: find("sensor", "program_c_schedule"),
         d: find("sensor", "program_d_schedule"),
+        // TOUG : action ESPHome change_prog du nœud, quand Home Assistant la connaît.
+        edit_action: Object.keys(hass.services?.esphome ?? {})
+          .filter((s) => s.endsWith("_change_prog"))
+          .map((s) => `esphome.${s}`)[0],
       }),
       rooms,
     });
@@ -166,7 +174,7 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
@@ -515,16 +523,30 @@ export class ToneCard extends LitElement {
     );
     if (!keys.length) return nothing;
 
+    const editAction = c.programs?.edit_action;
     const block = (k: (typeof keys)[number]) => {
       const id = c.programs![k]!;
       const text = this._st(id)!.state;
       const kind: AirKind = k === "a" || k === "b" ? "heat" : "cool";
-      const week = parseSchedule(text);
+      const edit = this._progEdit?.key === k ? this._progEdit : undefined;
+      const sent = this._progSent[k];
+      const waiting = !edit && sent && sent.text === text && Date.now() - sent.at < 60_000;
+      const parsed = parseSchedule(text);
+      const week = edit?.week ?? (waiting ? sent.week : parsed);
       const rest = t(kind === "heat" ? "eco" : "off");
       const body = week
         ? html`<div class="week">
             <div class="days">${letters.map((l) => html`<span>${l}</span>`)}</div>
-            <svg viewBox="0 0 24 7" preserveAspectRatio="none" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 7"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              class=${edit ? "editing" : waiting ? "waiting" : ""}
+              @pointerdown=${edit ? (ev: PointerEvent) => this._paintStart(ev) : undefined}
+              @pointermove=${edit ? (ev: PointerEvent) => this._paintMove(ev) : undefined}
+              @pointerup=${edit ? () => this._paintEnd() : undefined}
+              @pointercancel=${edit ? () => this._paintEnd() : undefined}
+            >
               ${week.map((day, d) => {
                 const ranges = dayRanges(day);
                 const label = `${names[d]} ${ranges.length ? ranges.map((r) => `${hh(r.from)}-${hh(r.to)}`).join(", ") : rest}`;
@@ -534,17 +556,39 @@ export class ToneCard extends LitElement {
                   ${ranges.map((r) => svg`<rect class="on" x=${r.from} y=${d + 0.1} width=${r.to - r.from} height="0.8"></rect>`)}
                 </g>`;
               })}
+              ${edit
+                ? Array.from({ length: 23 }, (_, i) => svg`<line class=${(i + 1) % 6 ? "tick" : "tick major"} x1=${i + 1} x2=${i + 1} y1="0" y2="7" vector-effect="non-scaling-stroke"></line>`)
+                : nothing}
             </svg>
             <div></div>
             <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
           </div>`
         : html`<div class="raw">${text}</div>`;
-      return html`<div class="program ${kind} ${active === k ? "active" : ""}" @click=${() => this._moreInfo(id)}>
+      const stop = (fn: () => void) => (ev: Event) => {
+        ev.stopPropagation();
+        fn();
+      };
+      return html`<div
+        class="program ${kind} ${active === k ? "active" : ""} ${edit ? "edit" : ""}"
+        @click=${() => !edit && this._moreInfo(id)}
+      >
         <div class="program-head">
           <ha-icon icon="mdi:calendar-clock"></ha-icon>${t("program")} ${k.toUpperCase()}
           ${active === k ? html`<span class="badge">${t("active")}</span>` : nothing}
+          ${editAction && parsed && !edit && !this._progEdit
+            ? html`<button class="icon-btn" title=${t("program_edit")} @click=${stop(() => (this._progEdit = { key: k, week: week!.map((d) => [...d]) }))}>
+                <ha-icon icon="mdi:pencil-outline"></ha-icon>
+              </button>`
+            : nothing}
         </div>
         ${body}
+        ${edit
+          ? html`<div class="program-actions">
+              <span class="hint">${edit.error ?? t("program_edit_hint")}</span>
+              <button class="seg" ?disabled=${edit.busy} @click=${stop(() => (this._progEdit = undefined))}>${t("close")}</button>
+              <button class="seg primary" ?disabled=${edit.busy} @click=${stop(() => this._sendProgram(k, text))}>${t("vacation_send")}</button>
+            </div>`
+          : nothing}
       </div>`;
     };
 
@@ -559,6 +603,64 @@ export class ToneCard extends LitElement {
       </summary>
       <div class="programs">${keys.map(block)}</div>
     </details>`;
+  }
+
+  /** Case (jour, heure) sous le pointeur, dans la grille 24 × 7 en cours d'édition. */
+  private _cellAt(ev: PointerEvent): { d: number; h: number } {
+    const r = (ev.currentTarget as SVGElement).getBoundingClientRect();
+    const h = Math.min(23, Math.max(0, Math.floor(((ev.clientX - r.left) / r.width) * 24)));
+    const d = Math.min(6, Math.max(0, Math.floor(((ev.clientY - r.top) / r.height) * 7)));
+    return { d, h };
+  }
+
+  private _paintCell(d: number, h: number, value: boolean) {
+    const e = this._progEdit!;
+    if (e.week[d][h] === value) return;
+    const week = e.week.map((day) => [...day]);
+    week[d][h] = value;
+    this._progEdit = { ...e, week, error: undefined };
+  }
+
+  private _paintStart(ev: PointerEvent) {
+    if (!this._progEdit || this._progEdit.busy) return;
+    ev.preventDefault();
+    (ev.currentTarget as SVGElement).setPointerCapture(ev.pointerId);
+    const { d, h } = this._cellAt(ev);
+    const paint = !this._progEdit.week[d][h];
+    this._progEdit = { ...this._progEdit, paint };
+    this._paintCell(d, h, paint);
+  }
+
+  private _paintMove(ev: PointerEvent) {
+    const paint = this._progEdit?.paint;
+    if (paint === undefined) return;
+    const { d, h } = this._cellAt(ev);
+    this._paintCell(d, h, paint);
+  }
+
+  private _paintEnd() {
+    if (this._progEdit) this._progEdit = { ...this._progEdit, paint: undefined };
+  }
+
+  private async _sendProgram(key: string, previousText: string) {
+    const e = this._progEdit;
+    const action = this._config?.programs?.edit_action;
+    if (!e || !action) return;
+    const dot = action.indexOf(".");
+    if (dot < 1) {
+      this._progEdit = { ...e, error: this._t("program_bad_action") };
+      return;
+    }
+    this._progEdit = { ...e, busy: true, error: undefined };
+    try {
+      await this.hass!.callService(action.slice(0, dot), action.slice(dot + 1), { prog: key.toUpperCase(), dataset: toDataset(e.week) });
+      this._progSent = { ...this._progSent, [key]: { week: e.week, text: previousText, at: Date.now() } };
+      this._progEdit = undefined;
+      // Redessine à l'expiration de l'affichage provisoire si le capteur n'a toujours pas changé.
+      window.setTimeout(() => this.requestUpdate(), 60_500);
+    } catch (err) {
+      this._progEdit = { ...e, busy: false, error: `${this._t("program_failed")} ${(err as Error)?.message ?? ""}`.trim() };
+    }
   }
 
   /** Préfixe commun des friendly_name des pièces (« Aldes T.One AquaAIR 826ef8 »), à masquer. */

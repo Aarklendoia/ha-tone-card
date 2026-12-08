@@ -81,6 +81,8 @@ const states = Object.fromEntries([
   s("sensor.toug_conso_chauffage", 2210.5, { unit_of_measurement: "kWh", state_class: "total_increasing" }),
   s("sensor.toug_conso_eau_chaude", 810.2, { unit_of_measurement: "kWh", state_class: "total_increasing" }),
   s("switch.toug_hors_gel", "off", {}),
+  s("sensor.toug_progr_a", "Lundi : 6h-8h, 18h-22h\nMardi : 6h-8h, 18h-22h\nMercredi : 6h-8h, 12h-14h, 18h-22h\nJeudi : 6h-8h, 18h-22h\nVendredi : 6h-8h, 18h-23h\nSamedi : 8h-23h\nDimanche : 8h-22h"),
+  s("sensor.toug_progr_c", "Lundi : (aucune)\nMardi : (aucune)\nMercredi : (aucune)\nJeudi : (aucune)\nVendredi : (aucune)\nSamedi : 14h-20h\nDimanche : 14h-20h"),
   s("sensor.toug_temperature_haut", 51.8, { unit_of_measurement: "°C" }),
   s("sensor.toug_temperature_bas", 38.2, { unit_of_measurement: "°C" }),
   s("sensor.pac_puissance", 1480, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
@@ -122,6 +124,12 @@ const hass = () => ({
   },
   async callService(domain, service, data, target) {
     log("→", `${domain}.${service}`, JSON.stringify(target), JSON.stringify(data));
+    if (domain === "esphome" && service === "toug_change_prog") {
+      // La TOUG relit la télécommande toutes les 10 s : le capteur change un peu plus tard.
+      const sid = `sensor.toug_progr_${data.prog.toLowerCase()}`;
+      setTimeout(() => { states[sid] = { ...states[sid], state: data.dataset }; const h = hass(); cards.forEach((c) => (c.hass = h)); }, 3000);
+      return;
+    }
     const id = target.entity_id, e = states[id];
     if (domain === "select") states[id] = { ...e, state: data.option };
     if (domain === "select") states["sensor.aldes_last_message"] = { ...states["sensor.aldes_last_message"], state: "Air mode: Change confirmed.", last_changed: new Date().toISOString() };
@@ -163,6 +171,7 @@ const CONFIGS = [
     type: "custom:tone-card", name: "TOUG AquaAIR", model: "aquaair", variant: "reversible", power: 6,
     air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne", technical: { compressor_frequency: "sensor.toug_frequence_compresseur" }, faults: "sensor.toug_defauts", filter: "sensor.toug_etat_filtre", defrost: "binary_sensor.toug_etat_degivrage",
     vacation: { frost_protection: "switch.toug_hors_gel" },
+    programs: { a: "sensor.toug_progr_a", c: "sensor.toug_progr_c", edit_action: "esphome.toug_change_prog" },
     dhw_mode: "select.toug_mode_ecs", dhw_setpoint: "number.toug_consigne_ecs", dhw_volume: "sensor.toug_volume_restant_ecs",
     dhw_temperature_top: "sensor.toug_temperature_haut", dhw_temperature_bottom: "sensor.toug_temperature_bas",
     energy: { heating: "sensor.toug_conso_chauffage", dhw: "sensor.toug_conso_eau_chaude", heating_backup: "sensor.toug_conso_chauffage_appoint", dhw_backup: "sensor.toug_conso_eau_chaude_appoint" },

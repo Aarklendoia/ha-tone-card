@@ -11,6 +11,7 @@ export interface HomeAssistant {
   language?: string;
   locale?: { language: string };
   themes?: { darkMode?: boolean };
+  services?: Record<string, Record<string, unknown>>;
   callService(
     domain: string,
     service: string,
@@ -89,7 +90,14 @@ export interface ToneCardConfig {
   /** Puissance électrique instantanée (W), ex. compteur dédié. */
   power_sensor?: string;
   /** Plannings des programmes A..D (aldes_usb : sensor program_x_schedule). */
-  programs?: { a?: string; b?: string; c?: string; d?: string };
+  programs?: {
+    a?: string;
+    b?: string;
+    c?: string;
+    d?: string;
+    /** Action qui écrit un programme, appelée avec { prog: "A", dataset } (TOUG : esphome.<nœud>_change_prog). */
+    edit_action?: string;
+  };
   /** Aiguillage de la vanne (TOUG : Air / Standby / ECS). */
   valve?: string;
   last_message?: string;

@@ -79,7 +79,10 @@ const MAIN_SCHEMA = (aqua: boolean) => [
     type: "expandable",
     name: "programs",
     title: "Plannings des programmes",
-    schema: [{ type: "grid", name: "", schema: ["a", "b", "c", "d"].map((k) => entity(k, "sensor")) }],
+    schema: [
+      { type: "grid", name: "", schema: ["a", "b", "c", "d"].map((k) => entity(k, "sensor")) },
+      { name: "edit_action", selector: { text: {} } },
+    ],
   },
   {
     type: "expandable",
@@ -164,6 +167,7 @@ const LABELS: Record<string, string> = {
   dhw_setpoint: "Consigne eau chaude (number)",
   heating_backup: "Appoint électrique chauffage",
   frost_protection: "Hors-gel (switch)",
+  edit_action: "Action d'écriture (TOUG : esphome.<nœud>_change_prog)",
   dhw_backup: "Appoint électrique eau chaude",
   dhw_volume: "Volume d'eau chaude restant",
   peak: "Tarif heures pleines (ou tarif unique)",
