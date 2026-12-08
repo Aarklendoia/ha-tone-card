@@ -1,0 +1,86 @@
+name: Retour de test
+description: Dire ce qui marche, ce qui ne marche pas ou ce qui manque sur votre T.One.
+title: "[Test] "
+labels: ["retour de test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de tester la carte ! Un retour court est déjà utile : ce qui s'affiche mal, une valeur fausse, une option introuvable.
+        Ne collez ni jeton, ni mot de passe, ni adresse IP publique.
+
+  - type: dropdown
+    id: gateway
+    attributes:
+      label: Passerelle
+      options:
+        - aldes_usb (ESPHome)
+        - TOUG
+        - Autre
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: Pompe à chaleur
+      options:
+        - T.One AIR
+        - T.One AquaAIR
+        - Autre / je ne sais pas
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Carte (visible dans HACS), passerelle (micrologiciel aldes_usb ou TOUG), Home Assistant.
+      placeholder: "carte 0.12.0, aldes_usb 0.4.1, HA 2026.12.1"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Parties testées
+      description: Cochez ce que vous avez essayé, même si tout va bien.
+      options:
+        - label: En-tête (mode, températures, pastilles d'alerte)
+        - label: Pièces et consignes
+        - label: Eau chaude
+        - label: Programmes A à D (affichage)
+        - label: Programmes A à D (modification, TOUG)
+        - label: Vacances / hors-gel
+        - label: Énergie et coûts (périodes, tarifs)
+        - label: Section Technique
+        - label: Éditeur visuel et détection automatique des entités
+        - label: Affichage sur téléphone
+
+  - type: textarea
+    id: works
+    attributes:
+      label: Ce qui marche bien
+      placeholder: Facultatif, mais ça aide à savoir quoi ne pas casser.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Ce qui ne va pas ou ce qui manque
+      description: Ce que vous attendiez, ce que vous voyez à la place. Joignez une capture si possible (glisser-déposer ici).
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration de la carte
+      description: Dans l'éditeur de la carte, « Afficher l'éditeur de code », puis copiez le YAML.
+      render: yaml
+
+  - type: textarea
+    id: states
+    attributes:
+      label: État des entités concernées
+      description: Facultatif. Pour une valeur fausse, l'état de l'entité dans Outils > États (par exemple le texte d'un programme).
+      render: text
