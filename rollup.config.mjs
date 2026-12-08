@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import resolve from "@rollup/plugin-node-resolve";
-import typescript from "@rollup/plugin-typescript";
+import esbuild from "rollup-plugin-esbuild";
 import terser from "@rollup/plugin-terser";
 
 const dev = process.env.ROLLUP_WATCH;
@@ -19,5 +19,11 @@ const inlineImages = () => ({
 export default {
   input: "src/tone-card.ts",
   output: { file: "dist/tone-card.js", format: "es", sourcemap: !!dev },
-  plugins: [inlineImages(), resolve(dev ? { exportConditions: ["development"] } : {}), typescript(), !dev && terser({ format: { comments: false } })],
+  plugins: [
+    inlineImages(),
+    resolve(dev ? { exportConditions: ["development"] } : {}),
+    // Transpilation seule : les types sont vérifiés par `tsc --noEmit` (TypeScript 7).
+    esbuild({ target: "es2021", tsconfig: "tsconfig.json" }),
+    !dev && terser({ format: { comments: false } }),
+  ],
 };
