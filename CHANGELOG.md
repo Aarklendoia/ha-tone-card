@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* schedule vacation dates from the card ([#17](https://github.com/Aarklendoia/ha-tone-card/issues/17)) ([9f6123d](https://github.com/Aarklendoia/ha-tone-card/commit/9f6123d75a19f42604dc58bd966ee7a728b5d26f))
+
 ## [0.4.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 
