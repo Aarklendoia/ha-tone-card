@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>tone-card · banc de test</title>
+  <style>
+    body { font-family: Roboto, system-ui, sans-serif; background: #f4f5f7; margin: 0; padding: 24px;
+           --primary-text-color:#1c1c1c; --secondary-text-color:#6f6f6f; --card-background-color:#fff; --divider-color:#e0e0e0; color: var(--primary-text-color); }
+    body.dark { background:#111; --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --card-background-color:#1c1c1c; --divider-color:#333; --rgb-primary-text-color:225,225,225; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 520px)); gap: 24px; align-items: start; }
+    ha-card { display:block; background: var(--card-background-color); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    #log { font: 12px monospace; white-space: pre; color: var(--secondary-text-color); margin-top: 16px; }
+  </style>
+  <script type="module" src="./mock.js"></script>
+  <script type="module" src="../dist/tone-card.js"></script>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+  <div id="log"></div>
+</body>
+</html>

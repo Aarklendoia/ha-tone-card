@@ -1,0 +1,25 @@
+{
+  "name": "ha-tone-card",
+  "version": "0.0.0",
+  "description": "Carte Lovelace pour pompes à chaleur Aldes T.One AIR / AquaAIR (ESPHome aldes_usb ou TOUG)",
+  "type": "module",
+  "main": "dist/tone-card.js",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c -w",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "lit": "^3.2.0"
+  },
+  "devDependencies": {
+    "@mdi/js": "^7.4.47",
+    "@rollup/plugin-node-resolve": "^16.0.0",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@rollup/plugin-typescript": "^12.1.0",
+    "rollup": "^4.24.0",
+    "tslib": "^2.8.0",
+    "typescript": "^5.6.0"
+  }
+}

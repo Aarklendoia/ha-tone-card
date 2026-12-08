@@ -1,0 +1,81 @@
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, any>;
+  last_changed?: string;
+  last_updated?: string;
+}
+
+export interface HomeAssistant {
+  states: Record<string, HassEntity>;
+  language?: string;
+  locale?: { language: string };
+  callService(
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: Record<string, unknown>,
+  ): Promise<unknown>;
+}
+
+export type ToneModel = "air" | "aquaair";
+export type ToneVariant = "heating" | "reversible";
+export type TonePower = 4 | 5 | 6 | 8;
+
+export interface RoomConfig {
+  /** Nom affiché (sinon friendly_name du climate). */
+  name?: string;
+  icon?: string;
+  /** Thermostat de zone (aldes_usb : climate K1..K6, TOUG : template climate). */
+  climate?: string;
+  /** Température mesurée si différente de current_temperature du climate. */
+  temperature?: string;
+  humidity?: string;
+  /** Consigne en entité number (TOUG : number.thermostat_k1a) si pas de climate. */
+  setpoint?: string;
+  /** Bouche(s) motorisée(s) de la pièce : binary_sensor on = ouverte (TOUG : canal_k1a). */
+  vents?: string | string[];
+}
+
+export interface EnergyConfig {
+  heating?: string;
+  cooling?: string;
+  dhw?: string;
+  total?: string;
+}
+
+export interface VacationConfig {
+  departure?: string;
+  return?: string;
+  clear?: string;
+}
+
+export interface ToneCardConfig {
+  type: string;
+  name?: string;
+  model?: ToneModel;
+  variant?: ToneVariant;
+  power?: TonePower;
+  /** URL d'image personnalisée, ou false pour masquer. */
+  image?: string | false;
+  /** select du mode global (aldes_usb : « Global air mode », TOUG : select.mode_air). */
+  air_mode?: string;
+  outdoor_temperature?: string;
+  /** Puissance électrique instantanée (W), ex. compteur dédié. */
+  power_sensor?: string;
+  /** Plannings des programmes A..D (aldes_usb : sensor program_x_schedule). */
+  programs?: { a?: string; b?: string; c?: string; d?: string };
+  /** Aiguillage de la vanne (TOUG : Air / Standby / ECS). */
+  valve?: string;
+  last_message?: string;
+  dhw_mode?: string;
+  dhw_level?: string;
+  dhw_temperature_top?: string;
+  dhw_temperature_bottom?: string;
+  energy?: EnergyConfig;
+  cost?: EnergyConfig;
+  vacation?: VacationConfig;
+  rooms?: RoomConfig[];
+  show_specs?: boolean;
+  show_energy?: boolean;
+}

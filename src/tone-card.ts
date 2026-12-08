@@ -1,0 +1,593 @@
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import type { HassEntity, HomeAssistant, RoomConfig, ToneCardConfig, TonePower } from "./types";
+import { FLAVOR_ICON, KIND_ICON, parseAirMode, parseDhwMode, type AirKind, type AirMode } from "./modes";
+import { airModeLabel, dhwLabel, localizer, type Localizer } from "./localize";
+import { IMAGES, fallbackSvg, unitImage } from "./images";
+import { getCommonSpecs, getSpecs } from "./specs";
+import { styles } from "./styles";
+import "./editor";
+
+const VERSION = "0.0.0"; // x-release-please-version
+const SETPOINT_DEBOUNCE_MS = 900;
+
+console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font-weight:700", "color:#52c234");
+
+const isAvailable = (e?: HassEntity) => !!e && e.state !== "unavailable" && e.state !== "unknown";
+const asArray = <T>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+
+@customElement("tone-card")
+export class ToneCard extends LitElement {
+  @property({ attribute: false }) hass?: HomeAssistant;
+  @state() private _config?: ToneCardConfig;
+  /** Consignes en cours de saisie, avant envoi groupé. */
+  @state() private _pending: Record<string, number> = {};
+  private _timers: Record<string, number> = {};
+
+  static styles = styles;
+
+  static getConfigElement() {
+    return document.createElement("tone-card-editor");
+  }
+
+  static getStubConfig(hass: HomeAssistant): Partial<ToneCardConfig> {
+    const ids = Object.keys(hass.states);
+    const airMode = ids.find((id) => {
+      const opts: string[] = hass.states[id].attributes.options ?? [];
+      return id.startsWith("select.") && opts.some((o) => /heating comfort|confort chauffage/i.test(o));
+    });
+    if (!airMode) return { model: "air", variant: "reversible", rooms: [] };
+
+    // aldes_usb : toutes les entités partagent le préfixe d'object_id et de friendly_name du select.
+    const objPrefix = airMode.slice("select.".length).replace(/_?(global_air_mode|mode_air)$/, "");
+    const namePrefix = String(hass.states[airMode].attributes.friendly_name ?? "").replace(/global air mode$/i, "").trim();
+    const find = (domain: string, suffix: string) => {
+      const id = `${domain}.${objPrefix}_${suffix}`;
+      return id in hass.states ? id : undefined;
+    };
+    const dhwMode = find("select", "dhw_mode");
+    const sum = (suffix: string) => ({
+      heating: find("sensor", `heating_${suffix}`),
+      cooling: find("sensor", `cooling_${suffix}`),
+      dhw: find("sensor", `dhw_${suffix}`),
+      total: find("sensor", `total_${suffix}`),
+    });
+    const prune = <T extends object>(o: T) =>
+      Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+    const rooms = ids
+      .filter(
+        (id) =>
+          id.startsWith("climate.") &&
+          (namePrefix ? String(hass.states[id].attributes.friendly_name ?? "").startsWith(namePrefix) : /_k\d/.test(id)),
+      )
+      .map((climate) => {
+        const temp = `sensor.${climate.slice("climate.".length)}_temperature`;
+        return prune({ climate, temperature: temp in hass.states ? temp : undefined });
+      });
+    return prune({
+      model: dhwMode ? ("aquaair" as const) : ("air" as const),
+      variant: "reversible" as const,
+      air_mode: airMode,
+      outdoor_temperature: find("sensor", "outside_temperature"),
+      last_message: find("sensor", "last_message"),
+      dhw_mode: dhwMode,
+      dhw_level: find("sensor", "dhw_level"),
+      dhw_temperature_top: find("sensor", "dhw_top_temperature"),
+      dhw_temperature_bottom: find("sensor", "dhw_bottom_temperature"),
+      energy: prune(sum("energy")),
+      cost: prune(sum("cost")),
+      vacation: prune({
+        departure: find("sensor", "vacation_departure"),
+        return: find("sensor", "vacation_return"),
+        clear: find("button", "clear_vacation"),
+      }),
+      programs: prune({
+        a: find("sensor", "program_a_schedule"),
+        b: find("sensor", "program_b_schedule"),
+        c: find("sensor", "program_c_schedule"),
+        d: find("sensor", "program_d_schedule"),
+      }),
+      rooms,
+    });
+  }
+
+  setConfig(config: ToneCardConfig): void {
+    if (!config) throw new Error("Configuration invalide");
+    if (config.rooms && !Array.isArray(config.rooms)) throw new Error("rooms doit être une liste");
+    this._config = {
+      model: "air",
+      variant: "reversible",
+      show_specs: true,
+      show_energy: true,
+      ...config,
+    };
+  }
+
+  getCardSize(): number {
+    const rooms = this._config?.rooms?.length ?? 0;
+    return 4 + Math.ceil(rooms / 2) * 3 + (this._config?.model === "aquaair" ? 2 : 0);
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
+  }
+
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    if (changed.has("_config") || changed.has("_pending")) return true;
+    const old = changed.get("hass") as HomeAssistant | undefined;
+    if (!old || !this.hass) return true;
+    return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    Object.values(this._timers).forEach((t) => clearTimeout(t));
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  private get _t(): Localizer {
+    return localizer(this.hass?.locale?.language ?? this.hass?.language);
+  }
+
+  private _entityIds(): string[] {
+    const c = this._config!;
+    const ids = [
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message,
+      ...Object.values(c.programs ?? {}),
+      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom,
+      ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
+      ...Object.values(c.vacation ?? {}),
+    ];
+    for (const r of c.rooms ?? []) ids.push(r.climate, r.temperature, r.humidity, r.setpoint, ...asArray(r.vents));
+    return ids.filter((x): x is string => !!x);
+  }
+
+  private _st(id?: string): HassEntity | undefined {
+    return id ? this.hass?.states[id] : undefined;
+  }
+
+  private _fmt(id: string | undefined, digits?: number): string | undefined {
+    const e = this._st(id);
+    if (!isAvailable(e)) return undefined;
+    const n = Number(e!.state);
+    const unit = e!.attributes.unit_of_measurement ?? "";
+    if (Number.isNaN(n)) return e!.state;
+    const d = digits ?? (Math.abs(n) >= 100 ? 0 : 1);
+    return `${n.toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: d })}${unit ? ` ${unit}` : ""}`;
+  }
+
+  private _moreInfo(entityId?: string): void {
+    if (!entityId) return;
+    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+  }
+
+  private _call(domain: string, service: string, entity_id: string, data: Record<string, unknown> = {}) {
+    return this.hass!.callService(domain, service, data, { entity_id });
+  }
+
+  private _airModes(): AirMode[] {
+    const e = this._st(this._config!.air_mode);
+    return ((e?.attributes.options as string[]) ?? []).map(parseAirMode);
+  }
+
+  private _currentAir(): AirMode | undefined {
+    const e = this._st(this._config!.air_mode);
+    return isAvailable(e) ? parseAirMode(e!.state) : undefined;
+  }
+
+  // ------------------------------------------------------------------ render
+
+  protected render(): TemplateResult | typeof nothing {
+    if (!this._config || !this.hass) return nothing;
+    const c = this._config;
+    return html`
+      <ha-card>
+        ${this._renderHeader()}
+        ${c.air_mode ? this._renderModes() : nothing}
+        ${this._renderVacation()}
+        ${c.rooms?.length ? this._renderRooms() : nothing}
+        ${c.model === "aquaair" && (c.dhw_mode || c.dhw_level) ? this._renderDhw() : nothing}
+        ${c.show_energy && c.energy ? this._renderEnergy() : nothing}
+        ${c.show_specs ? this._renderSpecs() : nothing}
+      </ha-card>
+    `;
+  }
+
+  private _renderHeader() {
+    const c = this._config!;
+    const t = this._t;
+    const air = this._currentAir();
+    const model = c.model === "aquaair" ? "T.One® AquaAIR" : "T.One® AIR";
+    const sub = [c.variant === "heating" ? t("heating_only") : t("reversible"), c.power ? `${c.power} kW` : undefined]
+      .filter(Boolean)
+      .join(" · ");
+    const valve = this._st(c.valve);
+    const valveState = isAvailable(valve) ? valve!.state : undefined;
+    const valveKey = valveState && /ecs|dhw/i.test(valveState) ? "valve_dhw" : valveState && /air/i.test(valveState) ? "valve_air" : "valve_standby";
+    const msg = this._st(c.last_message);
+
+    return html`
+      <div class="header">
+        ${c.image === false
+          ? nothing
+          : html`<div class="unit" @click=${() => this._moreInfo(c.air_mode)}>
+              <img
+                src=${c.image || unitImage(c.model!)}
+                alt=${model}
+                @error=${(ev: Event) => ((ev.target as HTMLImageElement).src = fallbackSvg(c.model!))}
+              />
+              <span class="led ${air?.kind ?? "off"}"></span>
+            </div>`}
+        <div class="title">
+          <h1>${c.name ?? model}</h1>
+          <div class="sub">${c.name ? `${model} · ` : ""}${sub}</div>
+          <div class="chips">
+            ${air
+              ? html`<span class="chip ${air.kind}" @click=${() => this._moreInfo(c.air_mode)}>
+                  <ha-icon .icon=${KIND_ICON[air.kind]}></ha-icon>
+                  ${air.kind === "off" ? t("off") : `${t(air.kind)} · ${airModeLabel(t, air.kind, air.flavor, air.program)}`}
+                </span>`
+              : nothing}
+            ${this._fmt(c.outdoor_temperature)
+              ? html`<span class="chip" @click=${() => this._moreInfo(c.outdoor_temperature)}>
+                  <ha-icon icon="mdi:home-thermometer-outline"></ha-icon>${t("outdoor")} ${this._fmt(c.outdoor_temperature)}
+                </span>`
+              : nothing}
+            ${this._fmt(c.power_sensor, 0)
+              ? html`<span class="chip" @click=${() => this._moreInfo(c.power_sensor)}>
+                  <ha-icon icon="mdi:flash-outline"></ha-icon>${this._fmt(c.power_sensor, 0)}
+                </span>`
+              : nothing}
+            ${valveState
+              ? html`<span class="chip ${valveKey === "valve_dhw" ? "dhw" : ""}" @click=${() => this._moreInfo(c.valve)}>
+                  <ha-icon icon=${valveKey === "valve_dhw" ? "mdi:water-boiler" : valveKey === "valve_air" ? "mdi:fan" : "mdi:pause-circle-outline"}></ha-icon>
+                  ${t("valve")} : ${t(valveKey)}
+                </span>`
+              : nothing}
+          </div>
+          ${isAvailable(msg) && msg!.state ? html`<div class="message">${msg!.state}</div>` : nothing}
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderModes() {
+    const t = this._t;
+    const e = this._st(this._config!.air_mode);
+    if (!e) return html`<div class="warning">${t("missing")} : ${this._config!.air_mode}</div>`;
+    const modes = this._airModes();
+    const current = e.state;
+    const disabled = !isAvailable(e);
+    const off = modes.find((m) => m.kind === "off");
+    const groups: AirKind[] = ["heat", "cool"];
+    const btn = (m: AirMode) => html`
+      <button
+        class="seg ${m.kind} ${m.option === current ? "active" : ""}"
+        ?disabled=${disabled}
+        title=${m.option}
+        @click=${() => this._call("select", "select_option", e.entity_id, { option: m.option })}
+      >
+        <ha-icon .icon=${FLAVOR_ICON[m.flavor]}></ha-icon>${airModeLabel(t, m.kind, m.flavor, m.program)}
+      </button>
+    `;
+    return html`
+      <div class="section">
+        <div class="modes">
+          ${groups.map((kind) => {
+            const list = modes.filter((m) => m.kind === kind);
+            if (!list.length || (kind === "cool" && this._config!.variant === "heating")) return nothing;
+            return html`
+              <div class="mode-label ${kind}"><ha-icon .icon=${KIND_ICON[kind]}></ha-icon>${t(kind)}</div>
+              <div class="mode-group">${list.map(btn)}</div>
+            `;
+          })}
+          ${off ? html`<div class="mode-label"></div><div class="mode-group">${btn(off)}</div>` : nothing}
+        </div>
+        ${this._renderSchedule()}
+      </div>
+    `;
+  }
+
+  private _renderSchedule() {
+    const air = this._currentAir();
+    const key = air?.program?.toLowerCase() as "a" | "b" | "c" | "d" | undefined;
+    const id = key ? this._config!.programs?.[key] : undefined;
+    const e = this._st(id);
+    if (!isAvailable(e)) return nothing;
+    const days: Record<string, string> = (this.hass?.locale?.language ?? this.hass?.language ?? "").startsWith("fr")
+      ? { Mon: "lun", Tue: "mar", Wed: "mer", Thu: "jeu", Fri: "ven", Sat: "sam", Sun: "dim" }
+      : {};
+    const text = e!.state.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => days[d] ?? d);
+    return html`<div class="schedule ${air!.kind}" @click=${() => this._moreInfo(id)}>
+      <ha-icon icon="mdi:calendar-clock"></ha-icon>
+      <span>${text.split(/;\s*/).map((part) => html`<span class="slot">${part}</span>`)}</span>
+    </div>`;
+  }
+
+  /** Préfixe commun des friendly_name des pièces (« Aldes T.One AquaAIR 826ef8 »), à masquer. */
+  private _roomPrefix(): string {
+    const names = (this._config!.rooms ?? [])
+      .map((r) => this._st(r.climate ?? r.setpoint)?.attributes.friendly_name as string | undefined)
+      .filter((n): n is string => !!n);
+    if (names.length < 2) return "";
+    let words = names[0].split(" ");
+    for (const n of names.slice(1)) {
+      const w = n.split(" ");
+      let i = 0;
+      while (i < words.length && i < w.length - 1 && words[i] === w[i]) i++;
+      words = words.slice(0, i);
+    }
+    return words.length ? words.join(" ") + " " : "";
+  }
+
+  private _renderVacation() {
+    const v = this._config!.vacation;
+    if (!v) return nothing;
+    const dep = this._st(v.departure);
+    const ret = this._st(v.return);
+    if (!isAvailable(dep) && !isAvailable(ret)) return nothing;
+    const t = this._t;
+    const fmt = (e?: HassEntity) =>
+      isAvailable(e)
+        ? new Date(e!.state).toLocaleString(this.hass?.locale?.language, { dateStyle: "medium", timeStyle: "short" })
+        : "—";
+    return html`
+      <div class="vacation">
+        <ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>
+        <div class="dates">
+          <b>${t("vacation")}</b><br />
+          ${t("departure")} ${fmt(dep)} → ${t("return")} ${fmt(ret)}
+        </div>
+        ${v.clear
+          ? html`<button class="seg" @click=${() => this._call("button", "press", v.clear!)}>${t("clear")}</button>`
+          : nothing}
+      </div>
+    `;
+  }
+
+  private _renderRooms() {
+    const prefix = this._roomPrefix();
+    return html`
+      <div class="section">
+        <div class="section-title"><ha-icon icon="mdi:floor-plan"></ha-icon>${this._t("rooms")}</div>
+        <div class="rooms">${this._config!.rooms!.map((r) => this._renderRoom(r, prefix))}</div>
+      </div>
+    `;
+  }
+
+  private _renderRoom(room: RoomConfig, prefix = "") {
+    const t = this._t;
+    const climate = this._st(room.climate);
+    const setpointEntity = this._st(room.setpoint);
+    const mainId = room.climate ?? room.setpoint ?? room.temperature;
+    const main = this._st(mainId);
+    if (mainId && !main) return html`<div class="room"><div class="warning">${t("missing")} : ${mainId}</div></div>`;
+
+    const rawName: string = climate?.attributes.friendly_name ?? setpointEntity?.attributes.friendly_name ?? "—";
+    const stripped = prefix && rawName.startsWith(prefix) ? rawName.slice(prefix.length) : rawName;
+    const name = room.name ?? stripped.charAt(0).toUpperCase() + stripped.slice(1);
+    const hvac = climate && isAvailable(climate) ? climate.state : undefined;
+    const kind: AirKind = hvac === "heat" || hvac === "cool" ? hvac : hvac === "off" ? "off" : this._currentAir()?.kind ?? "off";
+
+    const tempNum = room.temperature
+      ? Number(this._st(room.temperature)?.state)
+      : Number(climate?.attributes.current_temperature);
+    const humidity = this._fmt(room.humidity, 0);
+
+    // Consigne : climate en priorité, sinon number (TOUG).
+    const spId = climate ? climate.entity_id : setpointEntity?.entity_id;
+    const spAttrs = climate?.attributes ?? setpointEntity?.attributes ?? {};
+    const spServer = climate ? Number(climate.attributes.temperature) : Number(setpointEntity?.state);
+    const sp = spId && spId in this._pending ? this._pending[spId] : spServer;
+    const step = Number(climate ? spAttrs.target_temp_step ?? 1 : spAttrs.step ?? 1) || 1;
+    const min = Number(spAttrs.min_temp ?? spAttrs.min ?? 5);
+    const max = Number(spAttrs.max_temp ?? spAttrs.max ?? 35);
+    const spEnabled = !!spId && Number.isFinite(sp) && kind !== "off" && isAvailable(climate ?? setpointEntity);
+
+    const vents = asArray(room.vents);
+
+    return html`
+      <div class="room ${kind} ${main && !isAvailable(main) ? "unavailable" : ""}">
+        <div class="room-head" @click=${() => this._moreInfo(mainId)}>
+          <ha-icon .icon=${room.icon ?? (kind === "off" ? "mdi:thermostat" : KIND_ICON[kind])}></ha-icon>
+          <span class="room-name">${name}</span>
+        </div>
+        <div class="room-temp">
+          <span class="big">${Number.isFinite(tempNum) ? `${tempNum.toFixed(1)}°` : "—"}</span>
+          ${humidity ? html`<span class="hum"><ha-icon icon="mdi:water-percent" style="--mdc-icon-size:14px"></ha-icon>${humidity}</span>` : nothing}
+        </div>
+        ${spId
+          ? html`<div class="setpoint" title=${t("setpoint")}>
+              <button ?disabled=${!spEnabled || sp - step < min} @click=${() => this._nudge(spId, sp - step, !!climate)}>
+                <ha-icon icon="mdi:minus"></ha-icon>
+              </button>
+              <span class="value ${spId in this._pending ? "pending" : ""}">
+                ${kind === "off" ? t("off") : Number.isFinite(sp) ? `${sp}°` : "—"}
+              </span>
+              <button ?disabled=${!spEnabled || sp + step > max} @click=${() => this._nudge(spId, sp + step, !!climate)}>
+                <ha-icon icon="mdi:plus"></ha-icon>
+              </button>
+            </div>`
+          : nothing}
+        ${vents.length
+          ? html`<div class="vents">
+              <span>${t("vents")}</span>
+              ${vents.map((id) => {
+                const v = this._st(id);
+                const open = v?.state === "on";
+                return html`<span
+                  class="vent ${open ? "open" : ""}"
+                  title="${v?.attributes.friendly_name ?? id} · ${open ? t("vent_open") : t("vent_closed")}"
+                  @click=${() => this._moreInfo(id)}
+                  ><ha-icon .icon=${open ? "mdi:hvac" : "mdi:hvac-off"}></ha-icon
+                ></span>`;
+              })}
+            </div>`
+          : nothing}
+      </div>
+    `;
+  }
+
+  /** Les passerelles refusent les demi-degrés et les rafales : on regroupe les clics. */
+  private _nudge(entityId: string, value: number, isClimate: boolean) {
+    this._pending = { ...this._pending, [entityId]: value };
+    clearTimeout(this._timers[entityId]);
+    this._timers[entityId] = window.setTimeout(async () => {
+      try {
+        if (isClimate) await this._call("climate", "set_temperature", entityId, { temperature: value });
+        else await this._call("number", "set_value", entityId, { value });
+      } finally {
+        const { [entityId]: _, ...rest } = this._pending;
+        this._pending = rest;
+      }
+    }, SETPOINT_DEBOUNCE_MS);
+  }
+
+  private _renderDhw() {
+    const c = this._config!;
+    const t = this._t;
+    const mode = this._st(c.dhw_mode);
+    const level = this._st(c.dhw_level);
+    const pct = isAvailable(level) ? Math.max(0, Math.min(100, Number(level!.state))) : undefined;
+    const options: string[] = mode?.attributes.options ?? [];
+    const top = this._fmt(c.dhw_temperature_top);
+    const bottom = this._fmt(c.dhw_temperature_bottom);
+    return html`
+      <div class="section">
+        <div class="section-title"><ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw")}</div>
+        <div class="dhw">
+          <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${t("level")}>
+            <div class="fill" style="height:${pct ?? 0}%"></div>
+            <div class="pct">${pct !== undefined ? `${Math.round(pct)}%` : "—"}</div>
+          </div>
+          <div class="dhw-info">
+            ${top || bottom
+              ? html`<div class="dhw-temps">
+                  ${top ? html`<span>${t("top")} <b>${top}</b></span>` : nothing}
+                  ${bottom ? html`<span>${t("bottom")} <b>${bottom}</b></span>` : nothing}
+                </div>`
+              : nothing}
+            ${mode
+              ? html`<div class="mode-group">
+                  ${options.map((o) => {
+                    const k = parseDhwMode(o);
+                    return html`<button
+                      class="seg ${k === "off" ? "off" : "dhw"} ${o === mode.state ? "active" : ""}"
+                      ?disabled=${!isAvailable(mode)}
+                      @click=${() => this._call("select", "select_option", mode.entity_id, { option: o })}
+                    >
+                      <ha-icon .icon=${k === "off" ? "mdi:power" : k === "boost" ? "mdi:rocket-launch-outline" : "mdi:water-thermometer"}></ha-icon>
+                      ${dhwLabel(t, k)}
+                    </button>`;
+                  })}
+                </div>`
+              : nothing}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderEnergy() {
+    const c = this._config!;
+    const t = this._t;
+    const items: { key: "heating" | "cooling" | "dhw" | "total"; cls: string; icon: string; label: string }[] = [
+      { key: "heating", cls: "s-heat", icon: "mdi:fire", label: t("heat") },
+      { key: "cooling", cls: "s-cool", icon: "mdi:snowflake", label: t("cool") },
+      { key: "dhw", cls: "s-dhw", icon: "mdi:water-boiler", label: t("dhw") },
+      { key: "total", cls: "", icon: "mdi:lightning-bolt", label: t("total") },
+    ];
+    const shown = items.filter((i) => c.energy?.[i.key] && this._st(c.energy[i.key]));
+    if (!shown.length) return nothing;
+    return html`
+      <div class="section">
+        <div class="section-title"><ha-icon icon="mdi:chart-bar"></ha-icon>${t("energy")}</div>
+        <div class="energy">
+          ${shown.map((i) => {
+            const e = this._st(c.energy![i.key])!;
+            const cost = this._fmt(c.cost?.[i.key], 2);
+            return html`<div class="stat ${i.cls}" @click=${() => this._moreInfo(e.entity_id)}>
+              <div class="label"><ha-icon .icon=${i.icon}></ha-icon>${i.label}</div>
+              <div class="value">
+                ${isAvailable(e) ? Number(e.state).toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: 0 }) : "—"}
+                <small>${e.attributes.unit_of_measurement ?? ""}</small>
+              </div>
+              ${cost ? html`<div class="cost">${cost}</div>` : nothing}
+            </div>`;
+          })}
+        </div>
+      </div>
+    `;
+  }
+
+  private _renderSpecs() {
+    const c = this._config!;
+    const t = this._t;
+    const common = getCommonSpecs(c.model!, c.variant!);
+    const s = c.power ? getSpecs(c.model!, c.power as TonePower) : undefined;
+    const rev = c.variant === "reversible";
+    const row = (label: string, value: unknown) =>
+      value === undefined || value === null ? nothing : html`<dt>${label}</dt><dd>${value}</dd>`;
+    const img = (src: string, label: string) => html`<div class="component">
+      <img src=${src} alt=${label} loading="lazy" @error=${(e: Event) => ((e.target as HTMLElement).style.visibility = "hidden")} />${label}
+    </div>`;
+    return html`
+      <details>
+        <summary><ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("specs")}</summary>
+        <dl class="specs">
+          <dt>${t("power")}</dt>
+          <dd class="powers">${common.powers.map((p) => html`<span class=${p === c.power ? "current" : ""}>${p} kW</span>`)}</dd>
+          ${s
+            ? html`
+                ${row(t("heating_power"), `${s.heating_7} kW (+7 °C) · ${s.heating_m7} kW (-7 °C)`)}
+                ${row("COP", `${s.cop_7} (+7 °C) · ${s.cop_m7} (-7 °C)`)}
+                ${row("SCOP", s.scop)}
+                ${rev ? row(t("cooling_power"), `${s.cooling} kW`) : nothing}
+                ${rev ? row("EER / SEER", `${s.eer} / ${s.seer}`) : nothing}
+                ${row(t("airflow"), `${s.airflow} m³/h`)}
+                ${row(t("noise_out"), `${s.noise_outdoor} dB(A)`)}
+              `
+            : nothing}
+          ${row(t("noise_in"), common.indoor_noise)}
+          ${row(t("refrigerant"), s ? `${common.refrigerant} · ${s.charge} g` : common.refrigerant)}
+          ${row(t("range_heat"), common.heating_range)}
+          ${row(t("range_cool"), common.cooling_range)}
+          ${row(t("range_dhw"), common.dhw_range)}
+          ${row(t("tank"), common.tank)}
+          ${row(t("dhw_setpoint"), common.dhw_setpoint)}
+          ${common.dhw_cop ? row("COP ECS (cycle L)", common.dhw_cop) : nothing}
+          <dt>${t("energy_class")}</dt>
+          <dd>
+            <span class="badge" title=${t("heat")}>${common.energy_class.heating}</span>
+            ${common.energy_class.cooling ? html`<span class="badge" title=${t("cool")}>${common.energy_class.cooling}</span>` : nothing}
+            ${common.energy_class.dhw ? html`<span class="badge" title=${t("dhw")}>${common.energy_class.dhw}</span>` : nothing}
+          </dd>
+          ${row(t("backup"), common.backup)}
+          ${row(t("dimensions"), common.dimensions)}
+        </dl>
+        <div class="components">
+          ${img(IMAGES.thermostat, t("thermostat"))} ${img(IMAGES.vent, t("motorized_vent"))}
+          ${img(IMAGES.grille, t("return_grille"))} ${img(IMAGES.control, t("central_control"))}
+        </div>
+      </details>
+    `;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "tone-card": ToneCard;
+  }
+  interface Window {
+    customCards?: { type: string; name: string; description: string; preview?: boolean; documentationURL?: string }[];
+  }
+}
+
+window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "tone-card",
+  name: "Aldes T.One",
+  description: "Pilotage des PAC Aldes T.One AIR / AquaAIR : modes, pièces, bouches, eau chaude, énergie.",
+  preview: true,
+});

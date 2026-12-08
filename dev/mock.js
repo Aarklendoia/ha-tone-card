@@ -1,0 +1,117 @@
+import * as mdi from "../node_modules/@mdi/js/mdi.js";
+
+// --- ha-icon minimal (dans HA c'est fourni par le frontend) ----------------
+const camel = (n) => "mdi" + n.replace(/^mdi:/, "").split("-").map((s) => s[0].toUpperCase() + s.slice(1)).join("");
+customElements.define("ha-icon", class extends HTMLElement {
+  static observedAttributes = ["icon"];
+  set icon(v) { this._icon = v; this.render(); } get icon() { return this._icon; }
+  attributeChangedCallback(_, __, v) { this.icon = v; }
+  connectedCallback() { this.style.display = "inline-flex"; this.render(); }
+  get root() { return this.shadowRoot ?? this.attachShadow({ mode: "open" }); }
+  render() {
+    const p = mdi[camel(this._icon || "")] ?? "";
+    this.root.innerHTML = `<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor"><path d="${p}"/></svg>`;
+  }
+});
+customElements.define("ha-card", class extends HTMLElement {});
+
+// --- États simulés ----------------------------------------------------------
+const AIR_MODES = ["Off", "Heating comfort", "Heating eco", "Heating program A", "Heating program B", "Cooling comfort", "Cooling boost", "Cooling program C", "Cooling program D"];
+const TOUG_MODES = ["Off", "Confort Chauffage", "Eco Chauffage", "Prog A Chauffage", "Prog B Chauffage", "Confort Clim", "Boost Clim", "Prog C Clim", "Prog D Clim"];
+const s = (entity_id, state, attributes = {}) => [entity_id, { entity_id, state: String(state), attributes }];
+const climate = (id, name, cur, target, mode) =>
+  s(id, mode, { friendly_name: name, current_temperature: cur, temperature: mode === "off" ? null : target, hvac_modes: ["off", "heat", "cool"], min_temp: 16, max_temp: 31, target_temp_step: 1 });
+
+const states = Object.fromEntries([
+  // aldes_usb
+  s("select.aldes_global_air_mode", "Heating comfort", { options: AIR_MODES, friendly_name: "Global air mode" }),
+  climate("climate.aldes_k1", "K1", 20.5, 21, "heat"),
+  climate("climate.aldes_k2", "K2", 19.2, 19, "heat"),
+  climate("climate.aldes_k3", "K3", 18.1, 20, "off"),
+  climate("climate.aldes_k4", "K4", 21.4, 20, "heat"),
+  s("sensor.aldes_last_message", "Consigne K2 appliquée", {}),
+  s("select.aldes_dhw_mode", "On", { options: ["Off", "On", "Boost"] }),
+  s("sensor.aldes_dhw_level", 68, { unit_of_measurement: "%" }),
+  s("sensor.aldes_heating_energy", 1834.2, { unit_of_measurement: "kWh" }),
+  s("sensor.aldes_cooling_energy", 212.7, { unit_of_measurement: "kWh" }),
+  s("sensor.aldes_dhw_energy", 642.1, { unit_of_measurement: "kWh" }),
+  s("sensor.aldes_total_energy", 2689, { unit_of_measurement: "kWh" }),
+  s("sensor.aldes_heating_cost", 412.6, { unit_of_measurement: "€" }),
+  s("sensor.aldes_cooling_cost", 47.9, { unit_of_measurement: "€" }),
+  s("sensor.aldes_dhw_cost", 144.4, { unit_of_measurement: "€" }),
+  s("sensor.aldes_total_cost", 604.9, { unit_of_measurement: "€" }),
+  s("sensor.aldes_vacation_departure", "2026-12-20T08:00:00+00:00", {}),
+  s("sensor.aldes_vacation_return", "2027-01-03T17:00:00+00:00", {}),
+  s("button.aldes_clear_vacation", "unknown", {}),
+  s("sensor.outdoor", 4.3, { unit_of_measurement: "°C" }),
+  // TOUG
+  s("select.mode_air", "Confort Clim", { options: TOUG_MODES }),
+  s("sensor.aiguillage_vanne", "Air", {}),
+  s("number.thermostat_k1a", 24, { friendly_name: "Thermostat K1a", min: 22, max: 31, step: 1 }),
+  s("number.thermostat_k2", 25, { friendly_name: "Thermostat K2", min: 22, max: 31, step: 1 }),
+  s("sensor.temperature_sejour", 26.4, { unit_of_measurement: "°C" }),
+  s("sensor.temperature_chambre", 25.1, { unit_of_measurement: "°C" }),
+  s("sensor.humidite_sejour", 52, { unit_of_measurement: "%" }),
+  s("binary_sensor.canal_k1a", "on", { friendly_name: "Canal K1a" }),
+  s("binary_sensor.canal_k1b", "off", { friendly_name: "Canal K1b" }),
+  s("binary_sensor.canal_k2", "on", { friendly_name: "Canal K2" }),
+  s("sensor.toug_temperature_haut", 51.8, { unit_of_measurement: "°C" }),
+  s("sensor.toug_temperature_bas", 38.2, { unit_of_measurement: "°C" }),
+]);
+
+const log = (...a) => (document.getElementById("log").textContent += a.join(" ") + "\n");
+const cards = [];
+const hass = () => ({
+  states: { ...states },
+  language: "fr",
+  locale: { language: "fr" },
+  async callService(domain, service, data, target) {
+    log("→", `${domain}.${service}`, JSON.stringify(target), JSON.stringify(data));
+    const id = target.entity_id, e = states[id];
+    if (domain === "select") states[id] = { ...e, state: data.option };
+    if (domain === "climate" && service === "set_hvac_mode") states[id] = { ...e, state: data.hvac_mode, attributes: { ...e.attributes, temperature: data.hvac_mode === "off" ? null : e.attributes.temperature ?? 20 } };
+    if (domain === "climate" && service === "set_temperature") states[id] = { ...e, attributes: { ...e.attributes, temperature: data.temperature } };
+    if (domain === "number") states[id] = { ...e, state: String(data.value) };
+    const h = hass(); cards.forEach((c) => (c.hass = h));
+  },
+});
+
+const CONFIGS = [
+  {
+    type: "custom:tone-card", name: "PAC maison", model: "aquaair", variant: "reversible", power: 5,
+    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", last_message: "sensor.aldes_last_message",
+    dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level",
+    energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
+    cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
+    vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation" },
+    rooms: [
+      { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },
+      { name: "Cuisine", climate: "climate.aldes_k2" },
+      { name: "Chambre", climate: "climate.aldes_k3", icon: "mdi:bed-outline" },
+      { name: "Bureau", climate: "climate.aldes_k4" },
+    ],
+  },
+  {
+    type: "custom:tone-card", name: "TOUG AIR", model: "air", variant: "reversible", power: 6,
+    air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne",
+    dhw_temperature_top: "sensor.toug_temperature_haut", dhw_temperature_bottom: "sensor.toug_temperature_bas",
+    show_energy: false,
+    rooms: [
+      { name: "Séjour", setpoint: "number.thermostat_k1a", temperature: "sensor.temperature_sejour", humidity: "sensor.humidite_sejour", vents: ["binary_sensor.canal_k1a", "binary_sensor.canal_k1b"] },
+      { name: "Chambre", setpoint: "number.thermostat_k2", temperature: "sensor.temperature_chambre", vents: "binary_sensor.canal_k2" },
+    ],
+  },
+];
+
+await customElements.whenDefined("tone-card");
+const grid = document.getElementById("grid");
+if (location.hash.includes("dark")) document.body.classList.add("dark");
+for (const cfg of CONFIGS) {
+  const el = document.createElement("tone-card");
+  el.setConfig(cfg);
+  el.hass = hass();
+  grid.appendChild(el);
+  cards.push(el);
+}
+if (location.hash.includes("open")) setTimeout(() => cards.forEach((c) => c.shadowRoot.querySelector("details")?.setAttribute("open", "")), 50);
+window.cards = cards;

@@ -1,0 +1,431 @@
+import { css } from "lit";
+
+export const styles = css`
+  :host {
+    --tone-heat: var(--state-climate-heat-color, #ff8100);
+    --tone-cool: var(--state-climate-cool-color, #2b9af9);
+    --tone-off: var(--state-climate-off-color, #8a8a8a);
+    --tone-brand: #52c234;
+    --tone-dhw: #e0457b;
+    --tone-radius: var(--ha-card-border-radius, 12px);
+    --tone-chip-bg: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.05);
+  }
+  ha-card {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow: hidden;
+  }
+  .warning {
+    color: var(--error-color);
+    font-size: 0.85em;
+  }
+
+  /* --- En-tête ---------------------------------------------------- */
+  .header {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .unit {
+    flex: 0 0 auto;
+    width: 140px;
+    height: 140px;
+    position: relative;
+    cursor: pointer;
+  }
+  .unit img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.15));
+  }
+  .unit .led {
+    position: absolute;
+    right: 6px;
+    bottom: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--tone-off);
+    box-shadow: 0 0 0 3px var(--card-background-color, #fff);
+  }
+  .unit .led.heat { background: var(--tone-heat); }
+  .unit .led.cool { background: var(--tone-cool); }
+  .title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .title h1 {
+    margin: 0;
+    font-size: 1.35em;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .title .sub {
+    color: var(--secondary-text-color);
+    font-size: 0.85em;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px 3px 6px;
+    border-radius: 999px;
+    background: var(--tone-chip-bg);
+    font-size: 0.8em;
+    white-space: nowrap;
+  }
+  .chip ha-icon { --mdc-icon-size: 16px; }
+  .chip.heat { color: var(--tone-heat); }
+  .chip.cool { color: var(--tone-cool); }
+  .chip.dhw { color: var(--tone-dhw); }
+  .message {
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+    font-style: italic;
+  }
+
+  /* --- Sections --------------------------------------------------- */
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .section-title {
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--secondary-text-color);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title ha-icon { --mdc-icon-size: 16px; }
+
+  /* --- Modes globaux ---------------------------------------------- */
+  .modes {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 8px;
+    align-items: center;
+  }
+  .mode-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mode-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+    min-width: 84px;
+  }
+  .mode-label.heat ha-icon { color: var(--tone-heat); }
+  .mode-label.cool ha-icon { color: var(--tone-cool); }
+  .mode-label ha-icon { --mdc-icon-size: 18px; }
+  button.seg {
+    font: inherit;
+    font-size: 0.85em;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    background: none;
+    color: var(--primary-text-color);
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  button.seg ha-icon { --mdc-icon-size: 16px; }
+  button.seg:hover { background: var(--tone-chip-bg); }
+  button.seg[disabled] { opacity: 0.45; cursor: default; }
+  button.seg.active { color: #fff; border-color: transparent; }
+  button.seg.active.heat { background: var(--tone-heat); }
+  button.seg.active.cool { background: var(--tone-cool); }
+  button.seg.active.off { background: var(--tone-off); }
+  button.seg.active.dhw { background: var(--tone-dhw); }
+
+  .schedule {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+  }
+  .schedule ha-icon { --mdc-icon-size: 16px; }
+  .schedule.heat ha-icon { color: var(--tone-heat); }
+  .schedule.cool ha-icon { color: var(--tone-cool); }
+  .schedule .slot { display: block; }
+
+  /* --- Pièces ----------------------------------------------------- */
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .room {
+    --room-color: var(--tone-off);
+    position: relative;
+    border-radius: var(--tone-radius);
+    padding: 10px 12px;
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--room-color) 16%, transparent),
+      color-mix(in srgb, var(--room-color) 4%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--room-color) 30%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .room.heat { --room-color: var(--tone-heat); }
+  .room.cool { --room-color: var(--tone-cool); }
+  .room.unavailable { opacity: 0.5; }
+  .room-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .room-head ha-icon { --mdc-icon-size: 18px; color: var(--room-color); }
+  .room-name {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .room-temp {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .room-temp .big {
+    font-size: 1.9em;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .room-temp .hum {
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+  }
+  .setpoint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--tone-chip-bg);
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .setpoint button {
+    border: none;
+    background: none;
+    color: var(--primary-text-color);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .setpoint button:hover { background: var(--tone-chip-bg); }
+  .setpoint button[disabled] { opacity: 0.3; cursor: default; }
+  .setpoint .value {
+    font-size: 0.95em;
+    font-weight: 500;
+    color: var(--room-color);
+  }
+  .setpoint .value.pending { opacity: 0.6; }
+  .vents {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 0.75em;
+    color: var(--secondary-text-color);
+  }
+  .vent {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--secondary-text-color);
+  }
+  .vent ha-icon { --mdc-icon-size: 18px; }
+  .vent.open { color: var(--room-color); }
+  .vent.open ha-icon { animation: blow 1.6s ease-in-out infinite; }
+  @keyframes blow {
+    50% { transform: translateY(-2px); opacity: 0.7; }
+  }
+
+  /* --- ECS -------------------------------------------------------- */
+  .dhw {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .tank {
+    position: relative;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 80px;
+    border-radius: 14px;
+    border: 2px solid var(--divider-color, rgba(0, 0, 0, 0.2));
+    overflow: hidden;
+    background: var(--tone-chip-bg);
+  }
+  .tank .fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--tone-dhw) 55%, #4fa3ff), var(--tone-dhw));
+    transition: height 0.6s ease;
+  }
+  .tank .pct {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--primary-text-color);
+    text-shadow: 0 0 4px var(--card-background-color, #fff);
+  }
+  .dhw-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dhw-temps {
+    display: flex;
+    gap: 12px;
+    font-size: 0.85em;
+    color: var(--secondary-text-color);
+  }
+  .dhw-temps b { color: var(--primary-text-color); font-weight: 500; }
+
+  /* --- Énergie ---------------------------------------------------- */
+  .energy {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px;
+  }
+  .stat {
+    border-radius: var(--tone-radius);
+    background: var(--tone-chip-bg);
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .stat .label {
+    font-size: 0.75em;
+    color: var(--secondary-text-color);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .stat .label ha-icon { --mdc-icon-size: 14px; }
+  .stat.s-heat .label ha-icon { color: var(--tone-heat); }
+  .stat.s-cool .label ha-icon { color: var(--tone-cool); }
+  .stat.s-dhw .label ha-icon { color: var(--tone-dhw); }
+  .stat .value { font-size: 1.1em; font-weight: 500; }
+  .stat .value small { font-size: 0.7em; font-weight: 400; color: var(--secondary-text-color); }
+  .stat .cost { font-size: 0.75em; color: var(--secondary-text-color); }
+
+  /* --- Vacances --------------------------------------------------- */
+  .vacation {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--tone-radius);
+    background: color-mix(in srgb, var(--tone-brand) 12%, transparent);
+    font-size: 0.9em;
+  }
+  .vacation ha-icon { color: var(--tone-brand); }
+  .vacation .dates { flex: 1; }
+
+  /* --- Caractéristiques ------------------------------------------- */
+  details {
+    border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    padding-top: 8px;
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.75em;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--secondary-text-color);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary ha-icon { --mdc-icon-size: 16px; transition: transform 0.2s; }
+  details[open] summary ha-icon.chevron { transform: rotate(90deg); }
+  .specs {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    font-size: 0.85em;
+    margin-top: 10px;
+  }
+  .specs dt { color: var(--secondary-text-color); }
+  .specs dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 4px;
+    color: #fff;
+    background: #00a651;
+    font-weight: 600;
+    font-size: 0.85em;
+  }
+  .badge.app { background: #4cb848; }
+  .components {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .component {
+    text-align: center;
+    font-size: 0.75em;
+    color: var(--secondary-text-color);
+  }
+  .component img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 4px;
+  }
+  .powers {
+    display: flex;
+    gap: 4px;
+  }
+  .powers span {
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--tone-chip-bg);
+  }
+  .powers span.current {
+    background: var(--tone-brand);
+    color: #fff;
+  }
+`;

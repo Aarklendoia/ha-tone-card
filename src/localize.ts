@@ -1,0 +1,141 @@
+import type { AirFlavor, AirKind, DhwKind } from "./modes";
+
+const fr = {
+  off: "Arrêt",
+  heat: "Chauffage",
+  cool: "Clim",
+  comfort: "Confort",
+  eco: "Éco",
+  boost: "Boost",
+  program: "Prog.",
+  dhw: "Eau chaude",
+  dhw_on: "Marche",
+  dhw_off: "Arrêt",
+  dhw_boost: "Boost",
+  rooms: "Pièces",
+  vent_open: "Bouche ouverte",
+  vent_closed: "Bouche fermée",
+  vents: "Bouches",
+  outdoor: "Extérieur",
+  valve: "Production",
+  valve_air: "Air",
+  valve_dhw: "ECS",
+  valve_standby: "Veille",
+  top: "Haut",
+  bottom: "Bas",
+  level: "Niveau",
+  energy: "Énergie",
+  total: "Total",
+  vacation: "Vacances",
+  departure: "Départ",
+  return: "Retour",
+  clear: "Annuler",
+  specs: "Caractéristiques",
+  power: "Puissance",
+  heating_power: "Puissance chauffage",
+  cooling_power: "Puissance froid",
+  airflow: "Débit d'air",
+  noise_out: "Bruit UE à 4 m",
+  noise_in: "Bruit en pièce",
+  refrigerant: "Fluide",
+  range_heat: "Plage chauffage",
+  range_cool: "Plage froid",
+  range_dhw: "Plage ECS",
+  energy_class: "Classe énergétique",
+  backup: "Appoint électrique",
+  tank: "Ballon",
+  dhw_setpoint: "Consigne ECS",
+  dimensions: "Dimensions",
+  components: "Composants",
+  thermostat: "Thermostat sans fil",
+  motorized_vent: "Bouche motorisée",
+  return_grille: "Grille de reprise",
+  central_control: "Commande centralisée",
+  unavailable: "Indisponible",
+  missing: "Entité introuvable",
+  reversible: "Réversible",
+  heating_only: "Chauffage seul",
+  setpoint: "Consigne",
+};
+
+type Key = keyof typeof fr;
+
+const en: Record<Key, string> = {
+  off: "Off",
+  heat: "Heating",
+  cool: "Cooling",
+  comfort: "Comfort",
+  eco: "Eco",
+  boost: "Boost",
+  program: "Prog.",
+  dhw: "Hot water",
+  dhw_on: "On",
+  dhw_off: "Off",
+  dhw_boost: "Boost",
+  rooms: "Rooms",
+  vent_open: "Vent open",
+  vent_closed: "Vent closed",
+  vents: "Vents",
+  outdoor: "Outdoor",
+  valve: "Production",
+  valve_air: "Air",
+  valve_dhw: "DHW",
+  valve_standby: "Standby",
+  top: "Top",
+  bottom: "Bottom",
+  level: "Level",
+  energy: "Energy",
+  total: "Total",
+  vacation: "Vacation",
+  departure: "Departure",
+  return: "Return",
+  clear: "Clear",
+  specs: "Specifications",
+  power: "Power",
+  heating_power: "Heating output",
+  cooling_power: "Cooling output",
+  airflow: "Air flow",
+  noise_out: "Outdoor noise at 4 m",
+  noise_in: "Room noise",
+  refrigerant: "Refrigerant",
+  range_heat: "Heating range",
+  range_cool: "Cooling range",
+  range_dhw: "DHW range",
+  energy_class: "Energy class",
+  backup: "Electric backup",
+  tank: "Tank",
+  dhw_setpoint: "DHW setpoint",
+  dimensions: "Dimensions",
+  components: "Components",
+  thermostat: "Wireless thermostat",
+  motorized_vent: "Motorized vent",
+  return_grille: "Return grille",
+  central_control: "Central control",
+  unavailable: "Unavailable",
+  missing: "Entity not found",
+  reversible: "Reversible",
+  heating_only: "Heating only",
+  setpoint: "Setpoint",
+};
+
+export type Localizer = (key: Key) => string;
+
+export function localizer(lang: string | undefined): Localizer {
+  const table = lang?.startsWith("fr") ? fr : en;
+  return (key) => table[key] ?? key;
+}
+
+export function airModeLabel(
+  t: Localizer,
+  kind: AirKind,
+  flavor: AirFlavor,
+  program?: string,
+): string {
+  if (kind === "off") return t("off");
+  if (flavor === "program") return `${t("program")} ${program ?? ""}`.trim();
+  return t(flavor);
+}
+
+export function dhwLabel(t: Localizer, kind: DhwKind): string {
+  return t(kind === "on" ? "dhw_on" : kind === "off" ? "dhw_off" : "dhw_boost");
+}

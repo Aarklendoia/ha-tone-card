@@ -1,0 +1,253 @@
+import { LitElement, css, html, nothing } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import type { HomeAssistant, RoomConfig, ToneCardConfig } from "./types";
+
+const fire = (el: HTMLElement, config: ToneCardConfig) =>
+  el.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+
+const entity = (name: string, domain: string | string[]) => ({ name, selector: { entity: { domain } } });
+
+const MAIN_SCHEMA = (aqua: boolean) => [
+  { name: "name", selector: { text: {} } },
+  {
+    type: "grid",
+    name: "",
+    schema: [
+      {
+        name: "model",
+        selector: { select: { mode: "dropdown", options: [{ value: "air", label: "T.One AIR" }, { value: "aquaair", label: "T.One AquaAIR" }] } },
+      },
+      {
+        name: "variant",
+        selector: { select: { mode: "dropdown", options: [{ value: "reversible", label: "Réversible" }, { value: "heating", label: "Chauffage seul" }] } },
+      },
+      {
+        name: "power",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: (aqua ? [4, 5, 6] : [4, 5, 6, 8]).map((p) => ({ value: String(p), label: `${p} kW` })),
+          },
+        },
+      },
+    ],
+  },
+  entity("air_mode", "select"),
+  { type: "grid", name: "", schema: [entity("outdoor_temperature", "sensor"), entity("valve", ["sensor", "text_sensor"])] },
+  { type: "grid", name: "", schema: [entity("power_sensor", "sensor"), entity("last_message", ["sensor", "text_sensor"])] },
+  ...(aqua
+    ? [
+        {
+          type: "expandable",
+          name: "",
+          title: "Eau chaude (AquaAIR)",
+          schema: [
+            entity("dhw_mode", "select"),
+            entity("dhw_level", "sensor"),
+            { type: "grid", name: "", schema: [entity("dhw_temperature_top", "sensor"), entity("dhw_temperature_bottom", "sensor")] },
+          ],
+        },
+      ]
+    : []),
+  {
+    type: "expandable",
+    name: "energy",
+    title: "Énergie",
+    schema: [{ type: "grid", name: "", schema: ["heating", "cooling", "dhw", "total"].map((k) => entity(k, "sensor")) }],
+  },
+  {
+    type: "expandable",
+    name: "cost",
+    title: "Coûts",
+    schema: [{ type: "grid", name: "", schema: ["heating", "cooling", "dhw", "total"].map((k) => entity(k, "sensor")) }],
+  },
+  {
+    type: "expandable",
+    name: "programs",
+    title: "Plannings des programmes",
+    schema: [{ type: "grid", name: "", schema: ["a", "b", "c", "d"].map((k) => entity(k, "sensor")) }],
+  },
+  {
+    type: "expandable",
+    name: "vacation",
+    title: "Vacances",
+    schema: [
+      { type: "grid", name: "", schema: [entity("departure", "sensor"), entity("return", "sensor")] },
+      entity("clear", "button"),
+    ],
+  },
+  {
+    type: "expandable",
+    name: "",
+    title: "Affichage",
+    schema: [
+      { name: "image", selector: { text: {} } },
+      { type: "grid", name: "", schema: [{ name: "show_specs", selector: { boolean: {} } }, { name: "show_energy", selector: { boolean: {} } }] },
+    ],
+  },
+];
+
+const ROOM_SCHEMA = [
+  { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
+  entity("climate", "climate"),
+  { type: "grid", name: "", schema: [entity("temperature", "sensor"), entity("humidity", "sensor")] },
+  entity("setpoint", "number"),
+  { name: "vents", selector: { entity: { domain: "binary_sensor", multiple: true } } },
+];
+
+const LABELS: Record<string, string> = {
+  name: "Nom",
+  model: "Modèle",
+  variant: "Version",
+  power: "Puissance",
+  air_mode: "Mode global (select)",
+  outdoor_temperature: "Température extérieure",
+  valve: "Aiguillage vanne (Air / ECS)",
+  last_message: "Dernier message passerelle",
+  power_sensor: "Puissance instantanée (W)",
+  a: "Programme A",
+  b: "Programme B",
+  c: "Programme C",
+  d: "Programme D",
+  dhw_mode: "Mode ECS",
+  dhw_level: "Niveau ECS (%)",
+  dhw_temperature_top: "Température haut ballon",
+  dhw_temperature_bottom: "Température bas ballon",
+  heating: "Chauffage",
+  cooling: "Froid",
+  dhw: "ECS",
+  total: "Total",
+  departure: "Départ",
+  return: "Retour",
+  clear: "Bouton annuler vacances",
+  image: "Image (URL, vide = officielle)",
+  show_specs: "Caractéristiques",
+  show_energy: "Énergie",
+  icon: "Icône",
+  climate: "Thermostat (climate)",
+  temperature: "Température mesurée",
+  humidity: "Humidité",
+  setpoint: "Consigne (number, TOUG)",
+  vents: "Bouches (binary_sensor)",
+};
+
+@customElement("tone-card-editor")
+export class ToneCardEditor extends LitElement {
+  @property({ attribute: false }) hass?: HomeAssistant;
+  @state() private _config?: ToneCardConfig;
+
+  setConfig(config: ToneCardConfig) {
+    this._config = config;
+  }
+
+  private _label = (s: { name: string }) => LABELS[s.name] ?? s.name;
+
+  private _mainChanged(ev: CustomEvent) {
+    const value = { ...ev.detail.value };
+    if (value.power !== undefined) value.power = Number(value.power);
+    fire(this, { ...this._config!, ...value });
+  }
+
+  private _roomChanged(i: number, ev: CustomEvent) {
+    const rooms = [...(this._config!.rooms ?? [])];
+    rooms[i] = ev.detail.value as RoomConfig;
+    fire(this, { ...this._config!, rooms });
+  }
+
+  private _move(i: number, delta: number) {
+    const rooms = [...(this._config!.rooms ?? [])];
+    const j = i + delta;
+    if (j < 0 || j >= rooms.length) return;
+    [rooms[i], rooms[j]] = [rooms[j], rooms[i]];
+    fire(this, { ...this._config!, rooms });
+  }
+
+  private _remove(i: number) {
+    const rooms = (this._config!.rooms ?? []).filter((_, k) => k !== i);
+    fire(this, { ...this._config!, rooms });
+  }
+
+  private _add() {
+    fire(this, { ...this._config!, rooms: [...(this._config!.rooms ?? []), {}] });
+  }
+
+  render() {
+    if (!this.hass || !this._config) return nothing;
+    const data = { ...this._config, power: this._config.power ? String(this._config.power) : undefined };
+    const rooms = this._config.rooms ?? [];
+    return html`
+      <ha-form
+        .hass=${this.hass}
+        .data=${data}
+        .schema=${MAIN_SCHEMA(this._config.model === "aquaair")}
+        .computeLabel=${this._label}
+        @value-changed=${this._mainChanged}
+      ></ha-form>
+      <h3>Pièces / zones</h3>
+      ${rooms.map(
+        (room, i) => html`
+          <div class="room">
+            <div class="room-head">
+              <b>${room.name || room.climate || `Zone ${i + 1}`}</b>
+              <span>
+                <ha-icon-button .label=${"Monter"} ?disabled=${i === 0} @click=${() => this._move(i, -1)}>
+                  <ha-icon icon="mdi:arrow-up"></ha-icon>
+                </ha-icon-button>
+                <ha-icon-button .label=${"Descendre"} ?disabled=${i === rooms.length - 1} @click=${() => this._move(i, 1)}>
+                  <ha-icon icon="mdi:arrow-down"></ha-icon>
+                </ha-icon-button>
+                <ha-icon-button .label=${"Supprimer"} @click=${() => this._remove(i)}>
+                  <ha-icon icon="mdi:delete-outline"></ha-icon>
+                </ha-icon-button>
+              </span>
+            </div>
+            <ha-form
+              .hass=${this.hass}
+              .data=${{ ...room, vents: room.vents === undefined ? [] : Array.isArray(room.vents) ? room.vents : [room.vents] }}
+              .schema=${ROOM_SCHEMA}
+              .computeLabel=${this._label}
+              @value-changed=${(e: CustomEvent) => this._roomChanged(i, e)}
+            ></ha-form>
+          </div>
+        `,
+      )}
+      <button class="add" @click=${this._add}><ha-icon icon="mdi:plus"></ha-icon> Ajouter une pièce</button>
+    `;
+  }
+
+  static styles = css`
+    h3 {
+      margin: 24px 0 8px;
+      font-weight: 500;
+    }
+    .room {
+      border: 1px solid var(--divider-color);
+      border-radius: 8px;
+      padding: 8px 12px 12px;
+      margin-bottom: 12px;
+    }
+    .room-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .add {
+      font: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px dashed var(--divider-color);
+      background: none;
+      color: var(--primary-color);
+      cursor: pointer;
+    }
+  `;
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "tone-card-editor": ToneCardEditor;
+  }
+}

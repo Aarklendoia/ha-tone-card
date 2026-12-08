@@ -1,0 +1,126 @@
+# T.One Card
+
+Carte Lovelace pour les pompes à chaleur air/air **Aldes T.One® AIR** et **T.One® AquaAIR**.
+Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. Elle pilote :
+
+- le **mode global** (Confort / Éco / Programmes A-B en chauffage, Confort / Boost / Programmes C-D en clim, Arrêt) ;
+- chaque **pièce** : température, humidité, consigne en ±1 °C (le mode chauffage / clim est global, il suit la PAC), état des **bouches motorisées** ;
+- l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost ;
+- l'**énergie et les coûts** (chauffage, froid, ECS, total) ;
+- les **vacances** : dates de départ et de retour, et un bouton pour les annuler.
+
+Deux passerelles locales sont prises en charge :
+
+| Passerelle | Mode global | Pièces | Bouches |
+|---|---|---|---|
+| [esphome-aldes-usb-gateway](https://github.com/guix77/esphome-aldes-usb-gateway) (`aldes_usb`) | `select` « Global air mode » | `climate` K1…K6 | non exposées |
+| [TOUG](https://github.com/djtef/toug) | `select.mode_air` | `number.thermostat_k*` + capteurs, ou `climate` template | `binary_sensor.canal_k*` |
+
+La carte ne code aucun libellé de mode en dur. Elle lit les `options` du select et reconnaît les libellés anglais (`Heating comfort`, `Cooling program C`…) comme français (`Confort Chauffage`, `Prog C Clim`…). Elle renvoie à l'entité la chaîne exacte que celle-ci a déclarée.
+
+## Installation
+
+### HACS (dépôt personnalisé)
+
+1. HACS › menu ⋮ › *Dépôts personnalisés* : ajoutez `https://github.com/Aarklendoia/ha-tone-card`, catégorie *Dashboard*.
+2. Installez **T.One Card**, puis rechargez le navigateur.
+
+### Manuelle
+
+1. Téléchargez `tone-card.js` depuis la [dernière release](https://github.com/Aarklendoia/ha-tone-card/releases/latest).
+2. Copiez-le dans `/config/www/tone-card/`.
+3. Ajoutez la ressource `/local/tone-card/tone-card.js` (type *module*).
+
+Pour construire le fichier vous-même : `npm ci && npm run build` (→ `dist/tone-card.js`).
+
+## Exemple : aldes_usb (AquaAIR)
+
+```yaml
+type: custom:tone-card
+name: PAC maison
+model: aquaair          # air | aquaair
+variant: reversible     # reversible | heating
+power: 5                # 4 | 5 | 6 | 8 (8 kW : AIR uniquement)
+air_mode: select.aldes_tone_aquaair_global_air_mode
+outdoor_temperature: sensor.exterieur
+last_message: sensor.aldes_tone_aquaair_last_message
+dhw_mode: select.aldes_tone_aquaair_dhw_mode
+dhw_level: sensor.aldes_tone_aquaair_dhw_level
+energy:
+  heating: sensor.aldes_tone_aquaair_heating_energy
+  cooling: sensor.aldes_tone_aquaair_cooling_energy
+  dhw: sensor.aldes_tone_aquaair_dhw_energy
+  total: sensor.aldes_tone_aquaair_total_energy
+cost:
+  heating: sensor.aldes_tone_aquaair_heating_cost
+  cooling: sensor.aldes_tone_aquaair_cooling_cost
+  dhw: sensor.aldes_tone_aquaair_dhw_cost
+  total: sensor.aldes_tone_aquaair_total_cost
+vacation:
+  departure: sensor.aldes_tone_aquaair_vacation_departure
+  return: sensor.aldes_tone_aquaair_vacation_return
+  clear: button.aldes_tone_aquaair_clear_vacation
+rooms:
+  - name: Séjour
+    icon: mdi:sofa-outline
+    climate: climate.aldes_tone_aquaair_k1
+  - name: Chambre
+    climate: climate.aldes_tone_aquaair_k2
+```
+
+## Exemple : TOUG
+
+```yaml
+type: custom:tone-card
+model: aquaair
+power: 6
+air_mode: select.mode_air
+valve: sensor.aiguillage_vanne          # Air / Standby / ECS
+dhw_temperature_top: sensor.toug_aquaair_temperature_haut
+dhw_temperature_bottom: sensor.toug_aquaair_temperature_bas
+rooms:
+  - name: Séjour
+    setpoint: number.thermostat_k1a      # consigne envoyée via number.set_value
+    temperature: sensor.temperature_piece_principale
+    vents: [binary_sensor.canal_k1a, binary_sensor.canal_k1b]
+  - name: Chambre
+    climate: climate.chambre             # ou un climate template
+    vents: binary_sensor.canal_k2
+```
+
+## Options
+
+| Clé | Description |
+|---|---|
+| `model`, `variant`, `power` | Choisissent le visuel et la fiche technique. Avec `variant: heating`, les modes clim sont masqués. |
+| `image` | URL d'un visuel personnalisé, ou `false` pour le masquer. |
+| `air_mode` | Select du mode global. |
+| `outdoor_temperature`, `valve`, `last_message` | Pastilles d'état de l'en-tête. |
+| `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
+| `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
+| `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances, affiché seulement si des dates sont définies. |
+| `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
+| `show_specs`, `show_energy` | `true` par défaut. |
+
+Un éditeur visuel est fourni. Il permet aussi d'ajouter, de réordonner et de supprimer les pièces.
+
+## Comportement des consignes
+
+Les passerelles refusent les demi-degrés, les rafales de commandes et les requêtes qui combinent mode et consigne. La carte regroupe donc les clics ± et n'envoie la consigne qu'après 0,9 s sans nouveau clic. Le mode et la consigne partent dans deux appels séparés. Les refus sont signalés par la passerelle dans son entité « Last message » : configurez `last_message` pour les voir s'afficher.
+
+## Visuels
+
+Les visuels du T.One AIR et du T.One AquaAIR sont des rendus officiels Aldes, détourés (sans le socle blanc) et intégrés au fichier de la carte : aucun accès réseau n'est nécessaire pour les afficher. Les sources retouchées sont dans `assets/`. Les photos des accessoires (thermostat sans fil, bouche motorisée, grille de reprise, commande centralisée) sont chargées depuis le CDN d'Aldes, `assets.aldes.fr`. Si une image ne se charge pas, une silhouette SVG la remplace.
+
+Les caractéristiques techniques proviennent des fiches produit publiées sur aldes.fr (relevé de décembre 2026).
+
+## Développement
+
+```bash
+npm run watch
+python3 -m http.server 8765   # puis http://localhost:8765/dev/index.html (#dark, #open)
+```
+
+`dev/mock.js` simule les entités aldes_usb et TOUG. Il journalise aussi les appels de service sous les cartes.
+
+Les messages de commit suivent [Conventional Commits](https://www.conventionalcommits.org/) : release-please en tire la version, le changelog et la release, à laquelle le workflow joint `tone-card.js`.
