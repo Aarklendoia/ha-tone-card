@@ -229,9 +229,9 @@ export class ToneCard extends LitElement {
                   ${air.kind === "off" ? t("off") : `${t(air.kind)} · ${airModeLabel(t, air.kind, air.flavor, air.program)}`}
                 </span>`
               : nothing}
-            ${this._fmt(c.outdoor_temperature)
+            ${this._fmt(c.outdoor_temperature, 0)
               ? html`<span class="chip" @click=${() => this._moreInfo(c.outdoor_temperature)}>
-                  <ha-icon icon="mdi:home-thermometer-outline"></ha-icon>${t("outdoor")} ${this._fmt(c.outdoor_temperature)}
+                  <ha-icon icon="mdi:home-thermometer-outline"></ha-icon>${t("outdoor")} ${this._fmt(c.outdoor_temperature, 0)}
                 </span>`
               : nothing}
             ${this._fmt(c.power_sensor, 0)
@@ -379,10 +379,11 @@ export class ToneCard extends LitElement {
     const spId = climate ? climate.entity_id : setpointEntity?.entity_id;
     const spAttrs = climate?.attributes ?? setpointEntity?.attributes ?? {};
     const spServer = climate ? Number(climate.attributes.temperature) : Number(setpointEntity?.state);
-    const sp = spId && spId in this._pending ? this._pending[spId] : spServer;
-    const step = Number(climate ? spAttrs.target_temp_step ?? 1 : spAttrs.step ?? 1) || 1;
-    const min = Number(spAttrs.min_temp ?? spAttrs.min ?? 5);
-    const max = Number(spAttrs.max_temp ?? spAttrs.max ?? 35);
+    // La PAC n'accepte que des degrés entiers : consigne, pas et bornes sont arrondis.
+    const sp = Math.round(spId && spId in this._pending ? this._pending[spId] : spServer);
+    const step = Math.max(1, Math.round(Number(climate ? spAttrs.target_temp_step ?? 1 : spAttrs.step ?? 1) || 1));
+    const min = Math.ceil(Number(spAttrs.min_temp ?? spAttrs.min ?? 5));
+    const max = Math.floor(Number(spAttrs.max_temp ?? spAttrs.max ?? 35));
     const spEnabled = !!spId && Number.isFinite(sp) && kind !== "off" && isAvailable(climate ?? setpointEntity);
 
     const vents = asArray(room.vents);
@@ -394,7 +395,7 @@ export class ToneCard extends LitElement {
           <span class="room-name">${name}</span>
         </div>
         <div class="room-temp">
-          <span class="big">${Number.isFinite(tempNum) ? `${tempNum.toFixed(1)}°` : "—"}</span>
+          <span class="big">${Number.isFinite(tempNum) ? `${Math.round(tempNum)}°` : "—"}</span>
           ${humidity ? html`<span class="hum"><ha-icon icon="mdi:water-percent" style="--mdc-icon-size:14px"></ha-icon>${humidity}</span>` : nothing}
         </div>
         ${spId
@@ -431,6 +432,7 @@ export class ToneCard extends LitElement {
 
   /** Les passerelles refusent les demi-degrés et les rafales : on regroupe les clics. */
   private _nudge(entityId: string, value: number, isClimate: boolean) {
+    value = Math.round(value);
     this._pending = { ...this._pending, [entityId]: value };
     clearTimeout(this._timers[entityId]);
     this._timers[entityId] = window.setTimeout(async () => {
@@ -451,8 +453,8 @@ export class ToneCard extends LitElement {
     const level = this._st(c.dhw_level);
     const pct = isAvailable(level) ? Math.max(0, Math.min(100, Number(level!.state))) : undefined;
     const options: string[] = mode?.attributes.options ?? [];
-    const top = this._fmt(c.dhw_temperature_top);
-    const bottom = this._fmt(c.dhw_temperature_bottom);
+    const top = this._fmt(c.dhw_temperature_top, 0);
+    const bottom = this._fmt(c.dhw_temperature_bottom, 0);
     return html`
       <div class="section">
         <div class="section-title"><ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw")}</div>
