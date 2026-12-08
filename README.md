@@ -111,7 +111,7 @@ Un éditeur visuel est fourni. Il permet aussi d'ajouter, de réordonner et de s
 
 ## Comportement des consignes
 
-Les passerelles refusent les demi-degrés, les rafales de commandes et les requêtes qui combinent mode et consigne. La carte regroupe donc les clics ± et n'envoie la consigne qu'après 0,9 s sans nouveau clic. Le mode et la consigne partent dans deux appels séparés. Les refus sont signalés par la passerelle dans son entité « Last message » : configurez `last_message` pour les voir s'afficher.
+La PAC ne travaille qu'en degrés entiers, et les passerelles refusent les demi-degrés, les rafales de commandes et les requêtes qui combinent mode et consigne. La carte affiche donc toutes les températures (pièces, extérieur, ballon) et les consignes en degrés entiers, et n'envoie que des valeurs entières. Elle regroupe les clics ± et n'envoie la consigne qu'après 0,9 s sans nouveau clic. Le mode et la consigne partent dans deux appels séparés. Les refus sont signalés par la passerelle dans son entité « Last message » : configurez `last_message` pour les voir s'afficher.
 
 ## Visuels
 
