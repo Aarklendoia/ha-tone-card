@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.11.0...v0.12.0) (2026-12-08)
+
+
+### Features
+
+* adjust the hot water setpoint and show the remaining volume ([#34](https://github.com/Aarklendoia/ha-tone-card/issues/34)) ([7e12031](https://github.com/Aarklendoia/ha-tone-card/commit/7e1203106477496ab0c3d39edeb46774019602e7))
+* edit programs A to D from the card with the TOUG ([#37](https://github.com/Aarklendoia/ha-tone-card/issues/37)) ([9a1e146](https://github.com/Aarklendoia/ha-tone-card/commit/9a1e1460d40bb905648d4946ea6800c948643e89))
+* show electric backup heater consumption in the energy section ([#35](https://github.com/Aarklendoia/ha-tone-card/issues/35)) ([4bdc9ea](https://github.com/Aarklendoia/ha-tone-card/commit/4bdc9ea8e4a81000722ac2e94087301555908ce6))
+* show the active heating setback in the header ([#31](https://github.com/Aarklendoia/ha-tone-card/issues/31)) ([04a6d77](https://github.com/Aarklendoia/ha-tone-card/commit/04a6d77ad59e839f2c5bf237689ad1b1b6eac064))
+* show the peak and off-peak tariffs below the energy costs ([#33](https://github.com/Aarklendoia/ha-tone-card/issues/33)) ([01f9cce](https://github.com/Aarklendoia/ha-tone-card/commit/01f9cceb1e6460ff3f27b2e729ef7c0c8c26c1da))
+* turn frost protection on and off from the vacation banner ([#36](https://github.com/Aarklendoia/ha-tone-card/issues/36)) ([99faf0f](https://github.com/Aarklendoia/ha-tone-card/commit/99faf0fd86d74c979b83d2048b56d65845777425))
+
 ## [0.11.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.10.0...v0.11.0) (2026-12-08)
 
 
