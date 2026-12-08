@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### Features
+
+* warn in the header when the gateway is offline, failing or silent ([#21](https://github.com/Aarklendoia/ha-tone-card/issues/21)) ([7649ab6](https://github.com/Aarklendoia/ha-tone-card/commit/7649ab6dc8374be9d80d3d0349040bea34459945))
+
 ## [0.6.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.5.0...v0.6.0) (2026-12-08)
 
 
