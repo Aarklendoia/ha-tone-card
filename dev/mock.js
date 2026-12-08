@@ -55,6 +55,7 @@ const states = Object.fromEntries([
   s("sensor.aldes_outside_exchanger_temperature", -1.4, { unit_of_measurement: "°C" }),
   s("sensor.aldes_indoor_fan_speed", "unknown", {}),
   s("sensor.toug_frequence_compresseur", "unknown", {}),
+  s("sensor.aldes_active_heating_setback", 2, { unit_of_measurement: "°C" }),
   s("sensor.outdoor", 4.3, { unit_of_measurement: "°C" }),
   // TOUG
   s("select.mode_air", "Confort Clim", { options: TOUG_MODES }),
@@ -132,7 +133,7 @@ const hass = () => ({
 const CONFIGS = [
   {
     type: "custom:tone-card", name: "PAC maison", model: "aquaair", variant: "reversible", power: 5,
-    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status",
+    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", heating_setback: "sensor.aldes_active_heating_setback", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status",
     dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level",
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },

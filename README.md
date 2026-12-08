@@ -109,6 +109,7 @@ rooms:
 | `air_mode` | Select du mode global. |
 | `outdoor_temperature`, `valve`, `last_message` | Pastilles d'état de l'en-tête. |
 | `energy_period` | Période affichée à l'ouverture dans la section Énergie : `day`, `week`, `month`, `year` ou `total` (index des compteurs, par défaut). Les boutons de la section permettent d'en changer. Les périodes viennent des statistiques long terme de Home Assistant, arrêtées à la dernière heure pleine. |
+| `heating_setback` | Réduit de chauffage appliqué par la PAC (aldes_usb : `active_heating_setback`). Pastille « Réduit −2 °C » en chauffage quand il est supérieur à 0. La passerelle le reçoit parfois avec un rapport de retard. |
 | `faults`, `filter`, `defrost` | Alertes de la PAC dans l'en-tête (entités TOUG « Défauts », « État Filtre », « Etat dégivrage ») : codes de défaut, filtre à surveiller (Moyen) ou à changer (Mauvais), dégivrage en cours. |
 | `message_timeout` | Minutes pendant lesquelles le dernier message de la passerelle reste affiché après son arrivée (`10` par défaut, `0` pour le garder). |
 | `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (USB, stockage, reprise bloquée) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
