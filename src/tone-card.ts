@@ -32,6 +32,8 @@ export class ToneCard extends LitElement {
   @state() private _power?: Point[];
   private _powerFor?: string;
   private _powerAt = 0;
+  /** Formulaire des vacances ouvert : dates au format datetime-local. */
+  @state() private _vacForm?: { dep: string; ret: string; error?: string; busy?: boolean };
 
   static styles = styles;
 
@@ -89,6 +91,9 @@ export class ToneCard extends LitElement {
         departure: find("sensor", "vacation_departure"),
         return: find("sensor", "vacation_return"),
         clear: find("button", "clear_vacation"),
+        departure_input: find("datetime", "vacation_departure_draft"),
+        return_input: find("datetime", "vacation_return_draft"),
+        program: find("button", "program_vacation"),
       }),
       programs: prune({
         a: find("sensor", "program_a_schedule"),
@@ -123,7 +128,7 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
@@ -420,24 +425,102 @@ export class ToneCard extends LitElement {
     if (!v) return nothing;
     const dep = this._st(v.departure);
     const ret = this._st(v.return);
-    if (!isAvailable(dep) && !isAvailable(ret)) return nothing;
+    const editable = !!this._st(v.departure_input) && !!this._st(v.return_input);
+    const scheduled = isAvailable(dep) || isAvailable(ret);
+    if (!scheduled && !editable) return nothing;
     const t = this._t;
     const fmt = (e?: HassEntity) =>
       isAvailable(e)
         ? new Date(e!.state).toLocaleString(this.hass?.locale?.language, { dateStyle: "medium", timeStyle: "short" })
         : "—";
+    const form = this._vacForm;
+    const btn = (id: string | undefined) => {
+      const e = this._st(id);
+      return !!e && e.state !== "unavailable";
+    };
     return html`
       <div class="vacation">
-        <ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>
-        <div class="dates">
-          <b>${t("vacation")}</b><br />
-          ${t("departure")} ${fmt(dep)} → ${t("return")} ${fmt(ret)}
+        <div class="vacation-row">
+          <ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>
+          <div class="dates">
+            <b>${t("vacation")}</b><br />
+            ${scheduled ? html`${t("departure")} ${fmt(dep)} → ${t("return")} ${fmt(ret)}` : t("vacation_none")}
+          </div>
+          ${editable && !form
+            ? html`<button class="seg" @click=${() => this._openVacation()}>
+                ${t(scheduled ? "vacation_edit" : "vacation_program")}
+              </button>`
+            : nothing}
+          ${scheduled && btn(v.clear) && !form
+            ? html`<button class="seg" @click=${() => this._call("button", "press", v.clear!)}>${t("clear")}</button>`
+            : nothing}
         </div>
-        ${v.clear
-          ? html`<button class="seg" @click=${() => this._call("button", "press", v.clear!)}>${t("clear")}</button>`
+        ${form
+          ? html`<div class="vacation-form" style="color-scheme: ${this.hass?.themes?.darkMode ? "dark" : "light"}">
+              <label>${t("departure")}
+                <input type="datetime-local" step="60" .value=${form.dep}
+                  @change=${(ev: Event) => (this._vacForm = { ...form, dep: (ev.target as HTMLInputElement).value, error: undefined })} />
+              </label>
+              <label>${t("return")}
+                <input type="datetime-local" step="60" .value=${form.ret}
+                  @change=${(ev: Event) => (this._vacForm = { ...form, ret: (ev.target as HTMLInputElement).value, error: undefined })} />
+              </label>
+              <div class="actions">
+                ${form.error ? html`<span class="error">${form.error}</span>` : nothing}
+                <button class="seg" ?disabled=${form.busy} @click=${() => (this._vacForm = undefined)}>${t("close")}</button>
+                <button class="seg primary" ?disabled=${form.busy} @click=${() => this._sendVacation()}>${t("vacation_send")}</button>
+              </div>
+            </div>`
           : nothing}
       </div>
     `;
+  }
+
+  private _openVacation() {
+    const v = this._config!.vacation!;
+    const local = (d: Date) => {
+      const p = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+    const known = (id?: string) => {
+      const e = this._st(id);
+      const d = isAvailable(e) ? new Date(e!.state) : undefined;
+      return d && !Number.isNaN(d.getTime()) ? d : undefined;
+    };
+    const dep = known(v.departure) ?? (() => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(8, 0, 0, 0);
+      return d;
+    })();
+    const ret = known(v.return) ?? new Date(dep.getTime() + 7 * 86_400_000);
+    this._vacForm = { dep: local(dep), ret: local(ret) };
+  }
+
+  private async _sendVacation() {
+    const form = this._vacForm;
+    const v = this._config!.vacation!;
+    if (!form) return;
+    const dep = new Date(form.dep);
+    const ret = new Date(form.ret);
+    if (Number.isNaN(dep.getTime()) || dep.getTime() <= Date.now()) {
+      this._vacForm = { ...form, error: this._t("vacation_past") };
+      return;
+    }
+    if (Number.isNaN(ret.getTime()) || ret <= dep) {
+      this._vacForm = { ...form, error: this._t("vacation_order") };
+      return;
+    }
+    this._vacForm = { ...form, busy: true, error: undefined };
+    try {
+      // La passerelle garde les deux dates en brouillon, puis le bouton les envoie ensemble.
+      await this._call("datetime", "set_value", v.departure_input!, { datetime: dep.toISOString() });
+      await this._call("datetime", "set_value", v.return_input!, { datetime: ret.toISOString() });
+      if (v.program) await this._call("button", "press", v.program);
+      this._vacForm = undefined;
+    } catch (err) {
+      this._vacForm = { ...form, busy: false, error: (err as Error)?.message ?? String(err) };
+    }
   }
 
   private _renderRooms() {

@@ -10,6 +10,7 @@ export interface HomeAssistant {
   states: Record<string, HassEntity>;
   language?: string;
   locale?: { language: string };
+  themes?: { darkMode?: boolean };
   callService(
     domain: string,
     service: string,
@@ -46,9 +47,16 @@ export interface EnergyConfig {
 }
 
 export interface VacationConfig {
+  /** Dates programmées (sensor timestamp ou datetime). */
   departure?: string;
   return?: string;
+  /** Bouton qui annule les vacances. */
   clear?: string;
+  /** Champs datetime où la carte écrit les nouvelles dates (aldes_usb : *_draft). */
+  departure_input?: string;
+  return_input?: string;
+  /** Bouton qui envoie les dates saisies à la PAC (aldes_usb : program_vacation). */
+  program?: string;
 }
 
 export interface ToneCardConfig {

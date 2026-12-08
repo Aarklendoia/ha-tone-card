@@ -73,7 +73,8 @@ const MAIN_SCHEMA = (aqua: boolean) => [
     title: "Vacances",
     schema: [
       { type: "grid", name: "", schema: [entity("departure", "sensor"), entity("return", "sensor")] },
-      entity("clear", "button"),
+      { type: "grid", name: "", schema: [entity("departure_input", "datetime"), entity("return_input", "datetime")] },
+      { type: "grid", name: "", schema: [entity("program", "button"), entity("clear", "button")] },
     ],
   },
   {
@@ -121,6 +122,9 @@ const LABELS: Record<string, string> = {
   departure: "Départ",
   return: "Retour",
   clear: "Bouton annuler vacances",
+  departure_input: "Saisie du départ (datetime)",
+  return_input: "Saisie du retour (datetime)",
+  program: "Bouton programmer vacances",
   image: "Image (URL, vide = officielle)",
   show_specs: "Caractéristiques",
   show_energy: "Énergie",

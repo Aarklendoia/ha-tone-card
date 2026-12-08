@@ -13,7 +13,7 @@ Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. 
 - l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost ;
 - l'**énergie et les coûts** (chauffage, froid, ECS, total) ;
 - les **programmes** A à D : planning de la semaine heure par heure (lecture seule) ;
-- les **vacances** : dates de départ et de retour, et un bouton pour les annuler.
+- les **vacances** : dates de départ et de retour, programmation depuis la carte et annulation.
 
 Deux passerelles locales sont prises en charge :
 
@@ -66,6 +66,9 @@ vacation:
   departure: sensor.aldes_tone_aquaair_vacation_departure
   return: sensor.aldes_tone_aquaair_vacation_return
   clear: button.aldes_tone_aquaair_clear_vacation
+  departure_input: datetime.aldes_tone_aquaair_vacation_departure_draft
+  return_input: datetime.aldes_tone_aquaair_vacation_return_draft
+  program: button.aldes_tone_aquaair_program_vacation
 rooms:
   - name: Séjour
     icon: mdi:sofa-outline
@@ -106,7 +109,8 @@ rooms:
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
 | `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
 | `programs.a` … `programs.d` | Plannings des programmes A, B (chauffage), C et D (clim), affichés en grilles semaine × heure, le programme en cours mis en avant. Formats lus : capteurs `program_x_schedule` d'aldes_usb, et texte « Lundi : 7h-9h, 17h-22h » de la TOUG. Un texte non reconnu est affiché tel quel. |
-| `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances, affiché seulement si des dates sont définies. |
+| `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances : dates programmées et bouton d'annulation. |
+| `vacation.departure_input`, `vacation.return_input`, `vacation.program` | Programmation des vacances : la carte écrit les dates saisies dans les deux entités `datetime`, puis appuie sur le bouton `program` s'il est configuré. aldes_usb : `vacation_departure_draft`, `vacation_return_draft` et `program_vacation`, détectés automatiquement. Le départ doit être dans le futur et le retour après le départ. Sans ces entités, le bandeau n'apparaît que si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
 | `show_specs`, `show_energy`, `show_power_graph`, `show_programs` | `true` par défaut. |
 

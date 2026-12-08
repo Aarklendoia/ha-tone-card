@@ -43,6 +43,9 @@ const states = Object.fromEntries([
   s("sensor.aldes_vacation_departure", "2026-12-20T08:00:00+00:00", {}),
   s("sensor.aldes_vacation_return", "2027-01-03T17:00:00+00:00", {}),
   s("button.aldes_clear_vacation", "unknown", {}),
+  s("datetime.aldes_vacation_departure_draft", "2026-12-20T08:00:00+00:00", {}),
+  s("datetime.aldes_vacation_return_draft", "2027-01-03T17:00:00+00:00", {}),
+  s("button.aldes_program_vacation", "unknown", {}),
   s("sensor.outdoor", 4.3, { unit_of_measurement: "°C" }),
   // TOUG
   s("select.mode_air", "Confort Clim", { options: TOUG_MODES }),
@@ -70,6 +73,7 @@ const hass = () => ({
   states: { ...states },
   language: "fr",
   locale: { language: "fr" },
+  themes: { darkMode: location.hash.includes("dark") },
   async callWS(msg) {
     if (msg.type !== "recorder/statistics_during_period") return {};
     // 24 h simulées par pas de 5 min : cycles du compresseur et une relance d'eau chaude.
@@ -88,6 +92,14 @@ const hass = () => ({
     if (domain === "climate" && service === "set_hvac_mode") states[id] = { ...e, state: data.hvac_mode, attributes: { ...e.attributes, temperature: data.hvac_mode === "off" ? null : e.attributes.temperature ?? 20 } };
     if (domain === "climate" && service === "set_temperature") states[id] = { ...e, attributes: { ...e.attributes, temperature: data.temperature } };
     if (domain === "number") states[id] = { ...e, state: String(data.value) };
+    if (domain === "datetime") states[id] = { ...e, state: new Date(data.datetime).toISOString() };
+    if (id === "button.aldes_program_vacation") {
+      states["sensor.aldes_vacation_departure"] = { ...states["sensor.aldes_vacation_departure"], state: states["datetime.aldes_vacation_departure_draft"].state };
+      states["sensor.aldes_vacation_return"] = { ...states["sensor.aldes_vacation_return"], state: states["datetime.aldes_vacation_return_draft"].state };
+    }
+    if (id === "button.aldes_clear_vacation") {
+      for (const k of ["sensor.aldes_vacation_departure", "sensor.aldes_vacation_return"]) states[k] = { ...states[k], state: "unknown" };
+    }
     const h = hass(); cards.forEach((c) => (c.hass = h));
   },
 });
@@ -99,7 +111,7 @@ const CONFIGS = [
     dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level",
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
-    vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation" },
+    vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation", departure_input: "datetime.aldes_vacation_departure_draft", return_input: "datetime.aldes_vacation_return_draft", program: "button.aldes_program_vacation" },
     programs: { a: "sensor.aldes_program_a_schedule", b: "sensor.aldes_program_b_schedule", c: "sensor.aldes_program_c_schedule", d: "sensor.aldes_program_d_schedule" },
     rooms: [
       { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },

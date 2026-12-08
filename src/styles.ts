@@ -406,16 +406,33 @@ export const styles = css`
 
   /* --- Vacances --------------------------------------------------- */
   .vacation {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     padding: 8px 12px;
     border-radius: var(--tone-radius);
     background: color-mix(in srgb, var(--tone-brand) 12%, transparent);
     font-size: 0.9em;
   }
+  .vacation-row { display: flex; align-items: center; gap: 10px; }
   .vacation ha-icon { color: var(--tone-brand); }
   .vacation .dates { flex: 1; }
+  .vacation-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 10px 0 2px 34px;
+  }
+  .vacation-form label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85em; color: var(--secondary-text-color); }
+  .vacation-form input {
+    font: inherit;
+    font-size: 1.1em;
+    color: var(--primary-text-color);
+    background: var(--card-background-color);
+    border: 1px solid var(--divider-color);
+    border-radius: 8px;
+    padding: 4px 6px;
+  }
+  .vacation-form .actions { display: flex; align-items: center; gap: 8px; flex-basis: 100%; justify-content: flex-end; }
+  .vacation-form .error { color: var(--error-color, #db4437); font-size: 0.85em; margin-right: auto; }
+  button.seg.primary { color: #fff; background: var(--tone-brand); border-color: transparent; }
 
   /* --- Caractéristiques ------------------------------------------- */
   details {
