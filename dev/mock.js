@@ -29,7 +29,7 @@ const states = Object.fromEntries([
   climate("climate.aldes_k2", "K2", 19.2, 19, "heat"),
   climate("climate.aldes_k3", "K3", 18.1, 20, "off"),
   climate("climate.aldes_k4", "K4", 21.4, 20, "heat"),
-  s("sensor.aldes_last_message", "Consigne K2 appliquée", {}),
+  s("sensor.aldes_last_message", "Thermostat K2: Change confirmed.", {}),
   s("select.aldes_dhw_mode", "On", { options: ["Off", "On", "Boost"] }),
   s("sensor.aldes_dhw_level", 68, { unit_of_measurement: "%" }),
   s("sensor.aldes_heating_energy", 1834.2, { unit_of_measurement: "kWh" }),
