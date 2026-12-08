@@ -65,9 +65,20 @@ const fr = {
   reversible: "Réversible",
   heating_only: "Chauffage seul",
   setpoint: "Consigne",
+  gateway_offline: "Passerelle hors ligne",
+  gateway_offline_hint: "Home Assistant ne joint plus la passerelle.",
+  gateway_silent: "Passerelle muette",
+  gateway_silent_hint: "Aucune donnée récente de la PAC : les valeurs affichées peuvent être dépassées.",
+  gw_persistence: "Passerelle : erreur de stockage",
+  gw_usb_exhausted: "Passerelle : USB en échec",
+  gw_usb_restart: "Passerelle : redémarrage USB",
+  gw_usb_missing: "Passerelle : USB déconnecté",
+  gw_acquisition: "Passerelle : acquisition suspendue",
+  gw_recovery: "Passerelle : reprise bloquée",
 };
 
 type Key = keyof typeof fr;
+export type LocalizeKey = Key;
 
 const en: Record<Key, string> = {
   off: "Off",
@@ -134,6 +145,16 @@ const en: Record<Key, string> = {
   reversible: "Reversible",
   heating_only: "Heating only",
   setpoint: "Setpoint",
+  gateway_offline: "Gateway offline",
+  gateway_offline_hint: "Home Assistant cannot reach the gateway.",
+  gateway_silent: "Gateway silent",
+  gateway_silent_hint: "No recent data from the heat pump: displayed values may be outdated.",
+  gw_persistence: "Gateway: storage error",
+  gw_usb_exhausted: "Gateway: USB failed",
+  gw_usb_restart: "Gateway: USB restarting",
+  gw_usb_missing: "Gateway: USB disconnected",
+  gw_acquisition: "Gateway: acquisition suspended",
+  gw_recovery: "Gateway: recovery blocked",
 };
 
 export type Localizer = (key: Key) => string;
