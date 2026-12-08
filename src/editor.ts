@@ -58,7 +58,10 @@ const MAIN_SCHEMA = (aqua: boolean) => [
     type: "expandable",
     name: "energy",
     title: "Énergie",
-    schema: [{ type: "grid", name: "", schema: ["heating", "cooling", "dhw", "total"].map((k) => entity(k, "sensor")) }],
+    schema: [
+      { type: "grid", name: "", schema: ["heating", "cooling", "dhw", "total"].map((k) => entity(k, "sensor")) },
+      { type: "grid", name: "", schema: ["heating_backup", "dhw_backup"].map((k) => entity(k, "sensor")) },
+    ],
   },
   {
     type: "expandable",
@@ -158,6 +161,8 @@ const LABELS: Record<string, string> = {
   gateway_status: "État du protocole (sensor)",
   heating_setback: "Réduit de chauffage en cours",
   dhw_setpoint: "Consigne eau chaude (number)",
+  heating_backup: "Appoint électrique chauffage",
+  dhw_backup: "Appoint électrique eau chaude",
   dhw_volume: "Volume d'eau chaude restant",
   peak: "Tarif heures pleines (ou tarif unique)",
   off_peak: "Tarif heures creuses",

@@ -44,6 +44,9 @@ export interface EnergyConfig {
   cooling?: string;
   dhw?: string;
   total?: string;
+  /** Consommation de l'appoint électrique (TOUG : « Conso chauffage appoint », « Conso eau chaude appoint »). */
+  heating_backup?: string;
+  dhw_backup?: string;
 }
 
 /** Mesures techniques (aldes_usb : rapport 0x24 « technical monitoring » ; TOUG : capteurs de la télécommande). */

@@ -858,23 +858,32 @@ export class ToneCard extends LitElement {
     const t = this._t;
     const lang = this.hass?.locale?.language;
     const period = this._period;
-    const items: { key: "heating" | "cooling" | "dhw" | "total"; cls: string; icon: string; label: string }[] = [
-      { key: "heating", cls: "s-heat", icon: "mdi:fire", label: t("heat") },
-      { key: "cooling", cls: "s-cool", icon: "mdi:snowflake", label: t("cool") },
-      { key: "dhw", cls: "s-dhw", icon: "mdi:water-boiler", label: t("dhw") },
-      { key: "total", cls: "", icon: "mdi:lightning-bolt", label: t("total") },
-    ];
-    const shown = items.filter((i) => c.energy?.[i.key] && this._st(c.energy[i.key]));
+    type Tile = { ids: string[]; cost?: string; cls: string; icon: string; label: string; title?: string };
+    const tile = (key: "heating" | "cooling" | "dhw" | "total", cls: string, icon: string, label: string): Tile | undefined =>
+      c.energy?.[key] && this._st(c.energy[key]) ? { ids: [c.energy[key]!], cost: c.cost?.[key], cls, icon, label } : undefined;
+    // Appoint électrique (TOUG) : chauffage et eau chaude additionnés dans une seule tuile.
+    const backup = [c.energy?.heating_backup, c.energy?.dhw_backup].filter((id): id is string => !!id && !!this._st(id));
+    const shown = [
+      tile("heating", "s-heat", "mdi:fire", t("heat")),
+      tile("cooling", "s-cool", "mdi:snowflake", t("cool")),
+      tile("dhw", "s-dhw", "mdi:water-boiler", t("dhw")),
+      backup.length ? { ids: backup, cls: "s-backup", icon: "mdi:heating-coil", label: t("backup_energy"), title: t("backup_hint") } : undefined,
+      tile("total", "", "mdi:lightning-bolt", t("total")),
+    ].filter((x): x is Tile => !!x);
     if (!shown.length) return nothing;
     // Valeur de la période : index du compteur pour « total », sinon variation lue dans les statistiques.
-    const value = (id: string | undefined, digits: number): string | undefined => {
+    const amount = (id: string | undefined): number | undefined => {
       const e = this._st(id);
       if (!e) return undefined;
       const n = period === "total" ? (isAvailable(e) ? Number(e.state) : NaN) : this._energy?.[id!];
-      if (n === undefined || Number.isNaN(n)) return undefined;
+      return n === undefined || Number.isNaN(n) ? undefined : n;
+    };
+    const format = (n: number | undefined, digits: number): string | undefined => {
+      if (n === undefined) return undefined;
       const d = digits < 2 && Math.abs(n) >= 100 ? 0 : digits;
       return n.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: period === "total" ? 0 : d });
     };
+    const value = (id: string | undefined, digits: number) => format(amount(id), digits);
     const loading = period !== "total" && !this._energy;
     return html`
       <div class="section">
@@ -893,13 +902,13 @@ export class ToneCard extends LitElement {
         </div>
         <div class="energy ${loading ? "loading" : ""}">
           ${shown.map((i) => {
-            const id = c.energy![i.key]!;
+            const id = i.ids[0];
             const e = this._st(id)!;
-            const v = value(id, period === "total" ? 0 : 1);
-            const costId = c.cost?.[i.key];
-            const cost = value(costId, 2);
-            const costUnit = this._st(costId)?.attributes.unit_of_measurement;
-            return html`<div class="stat ${i.cls}" @click=${() => this._moreInfo(id)}>
+            const parts = i.ids.map(amount);
+            const v = format(parts.some((n) => n !== undefined) ? parts.reduce<number>((a, n) => a + (n ?? 0), 0) : undefined, period === "total" ? 0 : 1);
+            const cost = value(i.cost, 2);
+            const costUnit = this._st(i.cost)?.attributes.unit_of_measurement;
+            return html`<div class="stat ${i.cls}" title=${i.title ?? ""} @click=${() => this._moreInfo(id)}>
               <div class="label"><ha-icon .icon=${i.icon}></ha-icon>${i.label}</div>
               <div class="value">${v ?? "—"} <small>${e.attributes.unit_of_measurement ?? ""}</small></div>
               ${cost ? html`<div class="cost">${cost}${costUnit ? ` ${costUnit}` : ""}</div>` : nothing}
