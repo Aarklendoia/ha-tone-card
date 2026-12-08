@@ -239,6 +239,26 @@ export const styles = css`
   .week rect.bg { fill: var(--divider-color); opacity: 0.6; }
   .week rect.on { fill: var(--tone-prog); }
   .week .hours { display: flex; justify-content: space-between; margin-top: 2px; }
+  .program .icon-btn {
+    margin-left: auto;
+    background: none;
+    border: 0;
+    padding: 2px;
+    border-radius: 50%;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+    display: inline-flex;
+  }
+  .program .icon-btn:hover { background: var(--tone-chip-bg); }
+  .program .icon-btn ha-icon { color: inherit; }
+  .program.edit { border-color: var(--tone-prog); cursor: default; }
+  .week svg.editing { cursor: crosshair; touch-action: none; height: 126px; }
+  .program.edit .week .days { grid-template-rows: repeat(7, 18px); line-height: 18px; }
+  .week svg.waiting { opacity: 0.55; }
+  .week line.tick { stroke: var(--card-background-color, var(--ha-card-background, #fff)); stroke-width: 1px; }
+  .week line.tick.major { stroke-width: 2px; }
+  .program-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+  .program-actions .hint { flex: 1 1 100%; font-size: 0.8em; color: var(--secondary-text-color); }
   .program .raw { font-size: 0.8em; color: var(--secondary-text-color); white-space: pre-line; }
 
   /* --- Pièces ----------------------------------------------------- */

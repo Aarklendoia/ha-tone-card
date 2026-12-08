@@ -12,7 +12,7 @@ Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. 
 - chaque **pièce** : température, humidité, consigne en ±1 °C (le mode chauffage / clim est global, il suit la PAC), état des **bouches motorisées** ;
 - l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost ;
 - l'**énergie et les coûts** (chauffage, froid, ECS, total), pour le jour, la semaine, le mois, l'année ou depuis la mise en service ;
-- les **programmes** A à D : planning de la semaine heure par heure (lecture seule) ;
+- les **programmes** A à D : planning de la semaine heure par heure, modifiable depuis la carte avec la TOUG ;
 - les **vacances** : dates de départ et de retour, programmation depuis la carte et annulation, mode hors-gel ;
 - une section **Technique** : fréquence du compresseur, températures du circuit frigorifique, ventilateur.
 
@@ -116,6 +116,7 @@ rooms:
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
 | `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
+| `programs.edit_action` | Action qui écrit un programme ; un crayon apparaît alors sur chaque grille. On touche ou glisse sur les heures pour les basculer, puis Envoyer appelle l'action avec `prog` (A à D) et `dataset` (56 caractères hexadécimaux, format de la télécommande). TOUG : `esphome.<nœud>_change_prog`. aldes_usb ne sait pas encore écrire les programmes. |
 | `vacation.frost_protection` | Interrupteur hors-gel (TOUG : switch « Hors-gel », des vacances sans date de retour). Une ligne du bandeau Vacances l'active ou le désactive. |
 | `energy.heating_backup`, `energy.dhw_backup` | Consommation de l'appoint électrique (TOUG : « Conso chauffage appoint », « Conso eau chaude appoint »), additionnée dans une tuile « Appoint ». |
 | `programs.a` … `programs.d` | Plannings des programmes A, B (chauffage), C et D (clim), affichés en grilles semaine × heure dans une section repliée par défaut, dont le titre indique le programme en cours. Formats lus : capteurs `program_x_schedule` d'aldes_usb, et texte « Lundi : 7h-9h, 17h-22h » de la TOUG. Un texte non reconnu est affiché tel quel. |
