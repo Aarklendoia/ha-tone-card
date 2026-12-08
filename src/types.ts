@@ -71,6 +71,8 @@ export interface VacationConfig {
   return_input?: string;
   /** Bouton qui envoie les dates saisies à la PAC (aldes_usb : program_vacation). */
   program?: string;
+  /** Interrupteur hors-gel : vacances sans date de retour (TOUG : switch « Hors-gel »). */
+  frost_protection?: string;
 }
 
 export interface ToneCardConfig {
