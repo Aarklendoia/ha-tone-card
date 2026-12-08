@@ -29,7 +29,7 @@ const states = Object.fromEntries([
   climate("climate.aldes_k2", "K2", 19.2, 19, "heat"),
   climate("climate.aldes_k3", "K3", 18.1, 20, "off"),
   climate("climate.aldes_k4", "K4", 21.4, 20, "heat"),
-  s("sensor.aldes_last_message", "Thermostat K2: Change confirmed.", {}),
+  ["sensor.aldes_last_message", { entity_id: "sensor.aldes_last_message", state: "Thermostat K2: Change confirmed.", attributes: {}, last_changed: new Date(Date.now() - (location.hash.includes("oldmsg") ? 3600_000 : 60_000)).toISOString() }],
   s("select.aldes_dhw_mode", "On", { options: ["Off", "On", "Boost"] }),
   s("sensor.aldes_dhw_level", 68, { unit_of_measurement: "%" }),
   s("sensor.aldes_heating_energy", 1834.2, { unit_of_measurement: "kWh" }),
@@ -91,6 +91,7 @@ const hass = () => ({
     log("→", `${domain}.${service}`, JSON.stringify(target), JSON.stringify(data));
     const id = target.entity_id, e = states[id];
     if (domain === "select") states[id] = { ...e, state: data.option };
+    if (domain === "select") states["sensor.aldes_last_message"] = { ...states["sensor.aldes_last_message"], state: "Air mode: Change confirmed.", last_changed: new Date().toISOString() };
     if (domain === "climate" && service === "set_hvac_mode") states[id] = { ...e, state: data.hvac_mode, attributes: { ...e.attributes, temperature: data.hvac_mode === "off" ? null : e.attributes.temperature ?? 20 } };
     if (domain === "climate" && service === "set_temperature") states[id] = { ...e, attributes: { ...e.attributes, temperature: data.temperature } };
     if (domain === "number") states[id] = { ...e, state: String(data.value) };

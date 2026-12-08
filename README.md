@@ -107,6 +107,7 @@ rooms:
 | `image` | URL d'un visuel personnalisé, ou `false` pour le masquer. |
 | `air_mode` | Select du mode global. |
 | `outdoor_temperature`, `valve`, `last_message` | Pastilles d'état de l'en-tête. |
+| `message_timeout` | Minutes pendant lesquelles le dernier message de la passerelle reste affiché après son arrivée (`10` par défaut, `0` pour le garder). |
 | `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (USB, stockage, reprise bloquée) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |

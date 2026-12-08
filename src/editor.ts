@@ -35,6 +35,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   entity("air_mode", "select"),
   { type: "grid", name: "", schema: [entity("outdoor_temperature", "sensor"), entity("valve", ["sensor", "text_sensor"])] },
   { type: "grid", name: "", schema: [entity("power_sensor", "sensor"), entity("last_message", ["sensor", "text_sensor"])] },
+  { name: "message_timeout", selector: { number: { min: 0, max: 1440, step: 1, mode: "box", unit_of_measurement: "min" } } },
   { type: "grid", name: "", schema: [entity("data_available", "binary_sensor"), entity("gateway_status", "sensor")] },
   ...(aqua
     ? [
@@ -107,6 +108,7 @@ const LABELS: Record<string, string> = {
   outdoor_temperature: "Température extérieure",
   valve: "Aiguillage vanne (Air / ECS)",
   last_message: "Dernier message passerelle",
+  message_timeout: "Masquer le message après (min, 0 = jamais)",
   data_available: "Données disponibles (binary_sensor)",
   gateway_status: "État du protocole (sensor)",
   power_sensor: "Puissance instantanée (W)",

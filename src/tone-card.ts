@@ -15,6 +15,7 @@ const VERSION = "0.7.0"; // x-release-please-version
 const SETPOINT_DEBOUNCE_MS = 900;
 const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
+const MESSAGE_TIMEOUT_MIN = 10;
 
 console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font-weight:700", "color:#52c234");
 
@@ -171,6 +172,27 @@ export class ToneCard extends LitElement {
       });
   }
 
+  /** Dernier message de la passerelle, tant qu'il a moins de message_timeout minutes. */
+  private _freshMessage(): HassEntity | undefined {
+    const msg = this._st(this._config!.last_message);
+    clearTimeout(this._timers.__message);
+    if (!isAvailable(msg) || !msg!.state) return undefined;
+    const minutes = this._config!.message_timeout ?? MESSAGE_TIMEOUT_MIN;
+    const changed = Date.parse(msg!.last_changed ?? "");
+    if (!(minutes > 0) || Number.isNaN(changed)) return msg;
+    const left = changed + minutes * 60_000 - Date.now();
+    if (left <= 0) return undefined;
+    // Redessine la carte quand le message expire, même si aucun état ne change d'ici là.
+    this._timers.__message = window.setTimeout(() => this.requestUpdate(), left + 500);
+    return msg;
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    // Les minuteries sont coupées au détachement : recalcule l'expiration du message au retour.
+    if (this._config) this.requestUpdate();
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     Object.values(this._timers).forEach((t) => clearTimeout(t));
@@ -258,7 +280,7 @@ export class ToneCard extends LitElement {
     const valve = this._st(c.valve);
     const valveState = isAvailable(valve) ? valve!.state : undefined;
     const valveKey = valveState && /ecs|dhw/i.test(valveState) ? "valve_dhw" : valveState && /air/i.test(valveState) ? "valve_air" : "valve_standby";
-    const msg = this._st(c.last_message);
+    const msg = this._freshMessage();
 
     return html`
       <div class="header">
@@ -301,7 +323,7 @@ export class ToneCard extends LitElement {
               : nothing}
           </div>
           ${this._renderPowerGraph(air?.kind)}
-          ${isAvailable(msg) && msg!.state
+          ${msg
             ? html`<div class="message" title=${msg!.state}>${gatewayMessage(msg!.state, this.hass?.locale?.language ?? this.hass?.language)}</div>`
             : nothing}
         </div>
