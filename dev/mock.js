@@ -57,6 +57,7 @@ const states = Object.fromEntries([
   s("binary_sensor.canal_k2", "on", { friendly_name: "Canal K2" }),
   s("sensor.toug_temperature_haut", 51.8, { unit_of_measurement: "°C" }),
   s("sensor.toug_temperature_bas", 38.2, { unit_of_measurement: "°C" }),
+  s("sensor.pac_puissance", 1480, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
 ]);
 
 const log = (...a) => (document.getElementById("log").textContent += a.join(" ") + "\n");
@@ -65,6 +66,17 @@ const hass = () => ({
   states: { ...states },
   language: "fr",
   locale: { language: "fr" },
+  async callWS(msg) {
+    if (msg.type !== "recorder/statistics_during_period") return {};
+    // 24 h simulées par pas de 5 min : cycles du compresseur et une relance d'eau chaude.
+    const start = Date.parse(msg.start_time), rows = [];
+    for (let t = start; t < Date.now(); t += 300_000) {
+      const h = (t - start) / 3600_000;
+      const mean = Math.max(0, 700 + 500 * Math.sin(h * 1.3) + 350 * Math.sin(h * 4.1) + (h > 17 && h < 18.5 ? 1400 : 0));
+      rows.push({ start: t, end: t + 300_000, mean });
+    }
+    return { [msg.statistic_ids[0]]: rows };
+  },
   async callService(domain, service, data, target) {
     log("→", `${domain}.${service}`, JSON.stringify(target), JSON.stringify(data));
     const id = target.entity_id, e = states[id];
@@ -79,7 +91,7 @@ const hass = () => ({
 const CONFIGS = [
   {
     type: "custom:tone-card", name: "PAC maison", model: "aquaair", variant: "reversible", power: 5,
-    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", last_message: "sensor.aldes_last_message",
+    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message",
     dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level",
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },

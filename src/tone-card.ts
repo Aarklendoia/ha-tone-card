@@ -6,10 +6,13 @@ import { airModeLabel, dhwLabel, localizer, type Localizer } from "./localize";
 import { IMAGES, fallbackSvg, unitImage } from "./images";
 import { getCommonSpecs, getSpecs } from "./specs";
 import { styles } from "./styles";
+import { fetchPower, sparkline, type Point } from "./power-graph";
 import "./editor";
 
 const VERSION = "0.1.1"; // x-release-please-version
 const SETPOINT_DEBOUNCE_MS = 900;
+const POWER_HOURS = 24;
+const POWER_REFRESH_MS = 5 * 60_000;
 
 console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font-weight:700", "color:#52c234");
 
@@ -23,6 +26,10 @@ export class ToneCard extends LitElement {
   /** Consignes en cours de saisie, avant envoi groupé. */
   @state() private _pending: Record<string, number> = {};
   private _timers: Record<string, number> = {};
+  /** Puissance des dernières heures, rechargée toutes les 5 min. */
+  @state() private _power?: Point[];
+  private _powerFor?: string;
+  private _powerAt = 0;
 
   static styles = styles;
 
@@ -113,10 +120,35 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
+  }
+
+  protected updated(): void {
+    this._loadPower();
+  }
+
+  private _loadPower(): void {
+    const id = this._config?.show_power_graph === false ? undefined : this._config?.power_sensor;
+    if (!id || !this.hass?.callWS) {
+      this._power = undefined;
+      this._powerFor = undefined;
+      return;
+    }
+    const now = Date.now();
+    if (id === this._powerFor && now - this._powerAt < POWER_REFRESH_MS) return;
+    if (id !== this._powerFor) this._power = undefined;
+    this._powerFor = id;
+    this._powerAt = now;
+    fetchPower(this.hass, id, POWER_HOURS)
+      .then((points) => {
+        if (this._powerFor === id) this._power = points;
+      })
+      .catch(() => {
+        if (this._powerFor === id) this._power = [];
+      });
   }
 
   disconnectedCallback(): void {
@@ -246,10 +278,30 @@ export class ToneCard extends LitElement {
                 </span>`
               : nothing}
           </div>
+          ${this._renderPowerGraph(air?.kind)}
           ${isAvailable(msg) && msg!.state ? html`<div class="message">${msg!.state}</div>` : nothing}
         </div>
       </div>
     `;
+  }
+
+  private _renderPowerGraph(kind?: AirKind) {
+    const id = this._config!.power_sensor;
+    const points = this._power;
+    if (!id || !points?.length) return nothing;
+    const now = Date.now();
+    const graph = sparkline(points, now - POWER_HOURS * 3600_000, now);
+    if (!graph) return nothing;
+    const lang = this.hass?.locale?.language;
+    const unit = this._st(id)?.attributes.unit_of_measurement ?? "";
+    const max = Math.max(...points.map((p) => p.v));
+    return html`<div
+      class="power-graph ${kind ?? "off"}"
+      title="${POWER_HOURS} h · max ${Math.round(max).toLocaleString(lang)} ${unit}"
+      @click=${() => this._moreInfo(id)}
+    >
+      ${graph}
+    </div>`;
   }
 
   private _renderModes() {

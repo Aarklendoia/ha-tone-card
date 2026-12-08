@@ -16,6 +16,7 @@ export interface HomeAssistant {
     data?: Record<string, unknown>,
     target?: Record<string, unknown>,
   ): Promise<unknown>;
+  callWS<T>(msg: Record<string, unknown>): Promise<T>;
 }
 
 export type ToneModel = "air" | "aquaair";
@@ -78,4 +79,6 @@ export interface ToneCardConfig {
   rooms?: RoomConfig[];
   show_specs?: boolean;
   show_energy?: boolean;
+  /** Courbe des 24 dernières heures de power_sensor sous les pastilles (true par défaut). */
+  show_power_graph?: boolean;
 }

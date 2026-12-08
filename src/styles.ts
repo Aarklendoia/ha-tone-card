@@ -89,6 +89,30 @@ export const styles = css`
   .chip.heat { color: var(--tone-heat); }
   .chip.cool { color: var(--tone-cool); }
   .chip.dhw { color: var(--tone-dhw); }
+  .power-graph {
+    height: 32px;
+    cursor: pointer;
+    color: var(--tone-off);
+  }
+  .power-graph.heat { color: var(--tone-heat); }
+  .power-graph.cool { color: var(--tone-cool); }
+  .power-graph svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .power-graph .area {
+    fill: currentColor;
+    fill-opacity: 0.15;
+  }
+  .power-graph .line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
   .message {
     font-size: 0.8em;
     color: var(--secondary-text-color);
