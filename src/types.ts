@@ -92,6 +92,8 @@ export interface ToneCardConfig {
   show_energy?: boolean;
   /** Courbe des 24 dernières heures de power_sensor sous les pastilles (true par défaut). */
   show_power_graph?: boolean;
+  /** Minutes pendant lesquelles last_message reste affiché (10 par défaut, 0 = toujours). */
+  message_timeout?: number;
   /** Grilles hebdomadaires des programmes A..D (true par défaut). */
   show_programs?: boolean;
 }
