@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.7.0...v0.8.0) (2026-12-08)
+
+
+### Features
+
+* hide the gateway message once it is older than message_timeout ([#23](https://github.com/Aarklendoia/ha-tone-card/issues/23)) ([b78e5d1](https://github.com/Aarklendoia/ha-tone-card/commit/b78e5d1a9e55f7a6b184fb6efab6ffb3f36b0730))
+
 ## [0.7.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 
