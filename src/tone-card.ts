@@ -8,7 +8,7 @@ import { getCommonSpecs, getSpecs } from "./specs";
 import { styles } from "./styles";
 import "./editor";
 
-const VERSION = "0.1.0"; // x-release-please-version
+const VERSION = "0.1.1"; // x-release-please-version
 const SETPOINT_DEBOUNCE_MS = 900;
 
 console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font-weight:700", "color:#52c234");
