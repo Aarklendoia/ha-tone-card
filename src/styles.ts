@@ -383,10 +383,15 @@ export const styles = css`
   }
   .dhw-temps {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
     font-size: 0.85em;
     color: var(--secondary-text-color);
   }
+  .dhw-setpoint { display: inline-flex; align-items: center; gap: 6px; }
+  .dhw-setpoint .setpoint { margin: 0; }
+  .dhw-setpoint .setpoint .value { cursor: pointer; }
   .dhw-temps b { color: var(--primary-text-color); font-weight: 500; }
 
   /* --- Énergie ---------------------------------------------------- */

@@ -73,6 +73,9 @@ const states = Object.fromEntries([
   s("binary_sensor.canal_k1a", "on", { friendly_name: "Canal K1a" }),
   s("binary_sensor.canal_k1b", "off", { friendly_name: "Canal K1b" }),
   s("binary_sensor.canal_k2", "on", { friendly_name: "Canal K2" }),
+  s("number.toug_consigne_ecs", 52, { min: 7, max: 61, step: 0.1, unit_of_measurement: "°C" }),
+  s("sensor.toug_volume_restant_ecs", 148, { unit_of_measurement: "L" }),
+  s("select.toug_mode_ecs", "On", { options: ["Off", "On", "Boost"] }),
   s("sensor.toug_temperature_haut", 51.8, { unit_of_measurement: "°C" }),
   s("sensor.toug_temperature_bas", 38.2, { unit_of_measurement: "°C" }),
   s("sensor.pac_puissance", 1480, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
@@ -151,8 +154,9 @@ const CONFIGS = [
     ],
   },
   {
-    type: "custom:tone-card", name: "TOUG AIR", model: "air", variant: "reversible", power: 6,
+    type: "custom:tone-card", name: "TOUG AquaAIR", model: "aquaair", variant: "reversible", power: 6,
     air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne", technical: { compressor_frequency: "sensor.toug_frequence_compresseur" }, faults: "sensor.toug_defauts", filter: "sensor.toug_etat_filtre", defrost: "binary_sensor.toug_etat_degivrage",
+    dhw_mode: "select.toug_mode_ecs", dhw_setpoint: "number.toug_consigne_ecs", dhw_volume: "sensor.toug_volume_restant_ecs",
     dhw_temperature_top: "sensor.toug_temperature_haut", dhw_temperature_bottom: "sensor.toug_temperature_bas",
     show_energy: false,
     rooms: [
