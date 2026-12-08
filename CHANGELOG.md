@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.8.0...v0.9.0) (2026-12-08)
+
+
+### Features
+
+* show energy and cost per day, week, month or year ([#25](https://github.com/Aarklendoia/ha-tone-card/issues/25)) ([a8847e5](https://github.com/Aarklendoia/ha-tone-card/commit/a8847e55b4cdc1f9cf6f75628913141cf8432577))
+
 ## [0.8.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.7.0...v0.8.0) (2026-12-08)
 
 
