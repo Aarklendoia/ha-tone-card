@@ -2,7 +2,7 @@ import { LitElement, html, nothing, svg, type PropertyValues, type TemplateResul
 import { customElement, property, state } from "lit/decorators.js";
 import type { HassEntity, HomeAssistant, RoomConfig, ToneCardConfig, TonePower } from "./types";
 import { FLAVOR_ICON, KIND_ICON, parseAirMode, parseDhwMode, type AirKind, type AirMode } from "./modes";
-import { airModeLabel, dhwLabel, localizer, type Localizer } from "./localize";
+import { airModeLabel, dhwLabel, localizer, type LocalizeKey, type Localizer } from "./localize";
 import { IMAGES, fallbackSvg, unitImage } from "./images";
 import { getCommonSpecs, getSpecs } from "./specs";
 import { styles } from "./styles";
@@ -17,6 +17,16 @@ const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
 
 console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font-weight:700", "color:#52c234");
+
+/** États d'erreur durables de protocol_status (aldes_usb) ; les états transitoires ne sont pas signalés. */
+const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
+  persistence_error_tx_disabled: "gw_persistence",
+  usb_restart_budget_exhausted: "gw_usb_exhausted",
+  usb_off_restart_pending: "gw_usb_restart",
+  usb_not_mounted: "gw_usb_missing",
+  acquisition_suspended: "gw_acquisition",
+  recovery_blocked: "gw_recovery",
+};
 
 const isAvailable = (e?: HassEntity) => !!e && e.state !== "unavailable" && e.state !== "unknown";
 const asArray = <T>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -81,6 +91,8 @@ export class ToneCard extends LitElement {
       air_mode: airMode,
       outdoor_temperature: find("sensor", "outside_temperature"),
       last_message: find("sensor", "last_message"),
+      data_available: find("binary_sensor", "data_available"),
+      gateway_status: find("sensor", "protocol_status"),
       dhw_mode: dhwMode,
       dhw_level: find("sensor", "dhw_level"),
       dhw_temperature_top: find("sensor", "dhw_top_temperature"),
@@ -173,7 +185,7 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status,
       ...Object.values(c.programs ?? {}),
       c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
@@ -264,6 +276,7 @@ export class ToneCard extends LitElement {
           <h1>${c.name ?? model}</h1>
           <div class="sub">${c.name ? `${model} · ` : ""}${sub}</div>
           <div class="chips">
+            ${this._renderGatewayAlert()}
             ${air
               ? html`<span class="chip ${air.kind}" @click=${() => this._moreInfo(c.air_mode)}>
                   <ha-icon .icon=${KIND_ICON[air.kind]}></ha-icon>
@@ -294,6 +307,26 @@ export class ToneCard extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  /** Pastille d'alerte, seulement quand la passerelle est hors ligne, en erreur ou sans données fraîches. */
+  private _renderGatewayAlert() {
+    const c = this._config!;
+    const t = this._t;
+    const data = this._st(c.data_available);
+    const status = this._st(c.gateway_status);
+    let alert: { text: string; title: string; id: string } | undefined;
+    if (data?.state === "unavailable" || status?.state === "unavailable") {
+      alert = { text: t("gateway_offline"), title: t("gateway_offline_hint"), id: (data ?? status)!.entity_id };
+    } else if (status && status.state in GATEWAY_ERRORS) {
+      alert = { text: t(GATEWAY_ERRORS[status.state]), title: status.state, id: status.entity_id };
+    } else if (data?.state === "off") {
+      alert = { text: t("gateway_silent"), title: t("gateway_silent_hint"), id: data.entity_id };
+    }
+    if (!alert) return nothing;
+    return html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
+      <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
+    </span>`;
   }
 
   private _renderPowerGraph(kind?: AirKind) {

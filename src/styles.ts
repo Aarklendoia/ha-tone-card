@@ -89,6 +89,7 @@ export const styles = css`
   .chip.heat { color: var(--tone-heat); }
   .chip.cool { color: var(--tone-cool); }
   .chip.dhw { color: var(--tone-dhw); }
+  .chip.alert { color: var(--error-color, #db4437); background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); cursor: pointer; }
   .power-graph {
     height: 32px;
     cursor: pointer;

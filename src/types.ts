@@ -77,6 +77,9 @@ export interface ToneCardConfig {
   /** Aiguillage de la vanne (TOUG : Air / Standby / ECS). */
   valve?: string;
   last_message?: string;
+  /** Santé de la passerelle (aldes_usb : binary_sensor data_available, sensor protocol_status). */
+  data_available?: string;
+  gateway_status?: string;
   dhw_mode?: string;
   dhw_level?: string;
   dhw_temperature_top?: string;

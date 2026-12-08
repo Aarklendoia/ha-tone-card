@@ -50,6 +50,8 @@ power: 5                # 4 | 5 | 6 | 8 (8 kW : AIR uniquement)
 air_mode: select.aldes_tone_aquaair_global_air_mode
 outdoor_temperature: sensor.exterieur
 last_message: sensor.aldes_tone_aquaair_last_message
+data_available: binary_sensor.aldes_tone_aquaair_data_available
+gateway_status: sensor.aldes_tone_aquaair_protocol_status
 dhw_mode: select.aldes_tone_aquaair_dhw_mode
 dhw_level: sensor.aldes_tone_aquaair_dhw_level
 energy:
@@ -105,6 +107,7 @@ rooms:
 | `image` | URL d'un visuel personnalisé, ou `false` pour le masquer. |
 | `air_mode` | Select du mode global. |
 | `outdoor_temperature`, `valve`, `last_message` | Pastilles d'état de l'en-tête. |
+| `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (USB, stockage, reprise bloquée) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
 | `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
