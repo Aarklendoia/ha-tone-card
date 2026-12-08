@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* collapse the programs section by default ([#19](https://github.com/Aarklendoia/ha-tone-card/issues/19)) ([8c9d199](https://github.com/Aarklendoia/ha-tone-card/commit/8c9d199a25c6f1d1250d963de2d656075c02480a))
+
 ## [0.5.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
