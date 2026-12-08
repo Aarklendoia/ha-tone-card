@@ -461,6 +461,9 @@ export const styles = css`
   .periods button + button { border-left: 1px solid var(--divider-color); }
   .periods button.active { color: #fff; background: var(--tone-brand); }
 
+  .vacation > * + .vacation-row.frost { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider-color); }
+  .vacation-row.frost .dates { cursor: pointer; }
+  .vacation-row.frost.on ha-icon { color: var(--tone-cool); }
   /* --- Vacances --------------------------------------------------- */
   .vacation {
     padding: 8px 12px;

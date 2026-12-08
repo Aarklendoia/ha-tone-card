@@ -80,6 +80,7 @@ const states = Object.fromEntries([
   s("sensor.toug_conso_eau_chaude_appoint", 12.1, { unit_of_measurement: "kWh", state_class: "total_increasing" }),
   s("sensor.toug_conso_chauffage", 2210.5, { unit_of_measurement: "kWh", state_class: "total_increasing" }),
   s("sensor.toug_conso_eau_chaude", 810.2, { unit_of_measurement: "kWh", state_class: "total_increasing" }),
+  s("switch.toug_hors_gel", "off", {}),
   s("sensor.toug_temperature_haut", 51.8, { unit_of_measurement: "°C" }),
   s("sensor.toug_temperature_bas", 38.2, { unit_of_measurement: "°C" }),
   s("sensor.pac_puissance", 1480, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
@@ -126,6 +127,7 @@ const hass = () => ({
     if (domain === "select") states["sensor.aldes_last_message"] = { ...states["sensor.aldes_last_message"], state: "Air mode: Change confirmed.", last_changed: new Date().toISOString() };
     if (domain === "climate" && service === "set_hvac_mode") states[id] = { ...e, state: data.hvac_mode, attributes: { ...e.attributes, temperature: data.hvac_mode === "off" ? null : e.attributes.temperature ?? 20 } };
     if (domain === "climate" && service === "set_temperature") states[id] = { ...e, attributes: { ...e.attributes, temperature: data.temperature } };
+    if (domain === "switch") states[id] = { ...e, state: service === "turn_on" ? "on" : "off" };
     if (domain === "number") states[id] = { ...e, state: String(data.value) };
     if (domain === "datetime") states[id] = { ...e, state: new Date(data.datetime).toISOString() };
     if (id === "button.aldes_program_vacation") {
@@ -160,6 +162,7 @@ const CONFIGS = [
   {
     type: "custom:tone-card", name: "TOUG AquaAIR", model: "aquaair", variant: "reversible", power: 6,
     air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne", technical: { compressor_frequency: "sensor.toug_frequence_compresseur" }, faults: "sensor.toug_defauts", filter: "sensor.toug_etat_filtre", defrost: "binary_sensor.toug_etat_degivrage",
+    vacation: { frost_protection: "switch.toug_hors_gel" },
     dhw_mode: "select.toug_mode_ecs", dhw_setpoint: "number.toug_consigne_ecs", dhw_volume: "sensor.toug_volume_restant_ecs",
     dhw_temperature_top: "sensor.toug_temperature_haut", dhw_temperature_bottom: "sensor.toug_temperature_bas",
     energy: { heating: "sensor.toug_conso_chauffage", dhw: "sensor.toug_conso_eau_chaude", heating_backup: "sensor.toug_conso_chauffage_appoint", dhw_backup: "sensor.toug_conso_eau_chaude_appoint" },

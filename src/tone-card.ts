@@ -119,6 +119,7 @@ export class ToneCard extends LitElement {
         departure_input: find("datetime", "vacation_departure_draft"),
         return_input: find("datetime", "vacation_return_draft"),
         program: find("button", "program_vacation"),
+        frost_protection: find("switch", "hors_gel"),
       }),
       tariffs: prune({
         peak: find("sensor", "peak_energy_tariff"),
@@ -583,7 +584,8 @@ export class ToneCard extends LitElement {
     const ret = this._st(v.return);
     const editable = !!this._st(v.departure_input) && !!this._st(v.return_input);
     const scheduled = isAvailable(dep) || isAvailable(ret);
-    if (!scheduled && !editable) return nothing;
+    const frost = this._st(v.frost_protection);
+    if (!scheduled && !editable && !frost) return nothing;
     const t = this._t;
     const fmt = (e?: HassEntity) =>
       isAvailable(e)
@@ -596,7 +598,7 @@ export class ToneCard extends LitElement {
     };
     return html`
       <div class="vacation">
-        <div class="vacation-row">
+        ${scheduled || editable ? html`<div class="vacation-row">
           <ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>
           <div class="dates">
             <b>${t("vacation")}</b><br />
@@ -610,7 +612,7 @@ export class ToneCard extends LitElement {
           ${scheduled && btn(v.clear) && !form
             ? html`<button class="seg" @click=${() => this._call("button", "press", v.clear!)}>${t("clear")}</button>`
             : nothing}
-        </div>
+        </div>` : nothing}
         ${form
           ? html`<div class="vacation-form" style="color-scheme: ${this.hass?.themes?.darkMode ? "dark" : "light"}">
               <label>${t("departure")}
@@ -626,6 +628,20 @@ export class ToneCard extends LitElement {
                 <button class="seg" ?disabled=${form.busy} @click=${() => (this._vacForm = undefined)}>${t("close")}</button>
                 <button class="seg primary" ?disabled=${form.busy} @click=${() => this._sendVacation()}>${t("vacation_send")}</button>
               </div>
+            </div>`
+          : nothing}
+        ${frost
+          ? html`<div class="vacation-row frost ${frost.state === "on" ? "on" : ""}">
+              <ha-icon icon="mdi:snowflake-thermometer"></ha-icon>
+              <div class="dates" @click=${() => this._moreInfo(frost.entity_id)}>
+                <b>${t("frost")}</b><br />
+                ${frost.state === "on" ? t("frost_on") : t("frost_off")}
+              </div>
+              <button
+                class="seg ${frost.state === "on" ? "" : "primary"}"
+                ?disabled=${!isAvailable(frost)}
+                @click=${() => this._call("switch", frost.state === "on" ? "turn_off" : "turn_on", frost.entity_id)}
+              >${t(frost.state === "on" ? "frost_stop" : "frost_start")}</button>
             </div>`
           : nothing}
       </div>

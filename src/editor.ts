@@ -89,6 +89,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
       { type: "grid", name: "", schema: [entity("departure", "sensor"), entity("return", "sensor")] },
       { type: "grid", name: "", schema: [entity("departure_input", "datetime"), entity("return_input", "datetime")] },
       { type: "grid", name: "", schema: [entity("program", "button"), entity("clear", "button")] },
+      entity("frost_protection", "switch"),
     ],
   },
   {
@@ -162,6 +163,7 @@ const LABELS: Record<string, string> = {
   heating_setback: "Réduit de chauffage en cours",
   dhw_setpoint: "Consigne eau chaude (number)",
   heating_backup: "Appoint électrique chauffage",
+  frost_protection: "Hors-gel (switch)",
   dhw_backup: "Appoint électrique eau chaude",
   dhw_volume: "Volume d'eau chaude restant",
   peak: "Tarif heures pleines (ou tarif unique)",
