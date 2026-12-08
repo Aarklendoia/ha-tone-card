@@ -17,6 +17,8 @@ const SETPOINT_DEBOUNCE_MS = 900;
 const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
 const MESSAGE_TIMEOUT_MIN = 10;
+/** États d'un capteur de défauts qui signifient « aucun défaut ». */
+const NO_FAULT = /^(|aucun|none|ok|0|0+x?0*|unknown)$/i;
 
 console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font-weight:700", "color:#52c234");
 
@@ -98,6 +100,9 @@ export class ToneCard extends LitElement {
       air_mode: airMode,
       outdoor_temperature: find("sensor", "outside_temperature"),
       last_message: find("sensor", "last_message"),
+      faults: find("sensor", "defauts"),
+      filter: find("sensor", "etat_filtre"),
+      defrost: find("binary_sensor", "etat_degivrage"),
       data_available: find("binary_sensor", "data_available"),
       gateway_status: find("sensor", "protocol_status"),
       dhw_mode: dhwMode,
@@ -241,7 +246,7 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost,
       ...Object.values(c.programs ?? {}),
       c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
@@ -332,7 +337,7 @@ export class ToneCard extends LitElement {
           <h1>${c.name ?? model}</h1>
           <div class="sub">${c.name ? `${model} · ` : ""}${sub}</div>
           <div class="chips">
-            ${this._renderGatewayAlert()}
+            ${this._renderGatewayAlert()} ${this._renderUnitAlerts()}
             ${air
               ? html`<span class="chip ${air.kind}" @click=${() => this._moreInfo(c.air_mode)}>
                   <ha-icon .icon=${KIND_ICON[air.kind]}></ha-icon>
@@ -383,6 +388,32 @@ export class ToneCard extends LitElement {
     return html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
     </span>`;
+  }
+
+  /** Pastilles d'état de la PAC : défauts, filtre encrassé, dégivrage en cours (entités TOUG). */
+  private _renderUnitAlerts() {
+    const c = this._config!;
+    const t = this._t;
+    const chips = [];
+    const faults = this._st(c.faults);
+    if (isAvailable(faults) && !NO_FAULT.test(faults!.state.trim())) {
+      chips.push(html`<span class="chip alert" title=${faults!.state} @click=${() => this._moreInfo(c.faults)}>
+        <ha-icon icon="mdi:alert-octagon-outline"></ha-icon>${t("faults")} ${faults!.state}
+      </span>`);
+    }
+    const filter = this._st(c.filter);
+    const filterLevel = isAvailable(filter) ? (/mauvais|bad|dirty|replace/i.test(filter!.state) ? "alert" : /moyen|medium|average/i.test(filter!.state) ? "warn" : undefined) : undefined;
+    if (filterLevel) {
+      chips.push(html`<span class="chip ${filterLevel}" title=${filter!.state} @click=${() => this._moreInfo(c.filter)}>
+        <ha-icon icon="mdi:air-filter"></ha-icon>${t(filterLevel === "alert" ? "filter_replace" : "filter_check")}
+      </span>`);
+    }
+    if (this._st(c.defrost)?.state === "on") {
+      chips.push(html`<span class="chip cool" @click=${() => this._moreInfo(c.defrost)}>
+        <ha-icon icon="mdi:snowflake-melt"></ha-icon>${t("defrost")}
+      </span>`);
+    }
+    return chips;
   }
 
   private _renderPowerGraph(kind?: AirKind) {
