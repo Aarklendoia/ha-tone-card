@@ -261,7 +261,7 @@ export class ToneCard extends LitElement {
     const ids = [
       c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.heating_setback,
       ...Object.values(c.programs ?? {}),
-      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom,
+      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
       ...Object.values(c.technical ?? {}),
@@ -788,6 +788,14 @@ export class ToneCard extends LitElement {
     const options: string[] = mode?.attributes.options ?? [];
     const top = this._fmt(c.dhw_temperature_top, 0);
     const bottom = this._fmt(c.dhw_temperature_bottom, 0);
+    const volume = this._fmt(c.dhw_volume, 0);
+    // Consigne ECS (TOUG : number « Consigne ECS », 7 à 61 °C) réglée par pas de 1 °C.
+    const spEntity = this._st(c.dhw_setpoint);
+    const spId = c.dhw_setpoint;
+    const sp = spId ? Math.round(spId in this._pending ? this._pending[spId] : Number(spEntity?.state)) : NaN;
+    const spMin = Math.ceil(Number(spEntity?.attributes.min ?? 7));
+    const spMax = Math.floor(Number(spEntity?.attributes.max ?? 61));
+    const spEnabled = isAvailable(spEntity) && Number.isFinite(sp);
     return html`
       <div class="section">
         <div class="section-title"><ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw")}</div>
@@ -801,6 +809,27 @@ export class ToneCard extends LitElement {
               ? html`<div class="dhw-temps">
                   ${top ? html`<span>${t("top")} <b>${top}</b></span>` : nothing}
                   ${bottom ? html`<span>${t("bottom")} <b>${bottom}</b></span>` : nothing}
+                </div>`
+              : nothing}
+            ${volume || spEntity
+              ? html`<div class="dhw-temps">
+                  ${volume ? html`<span @click=${() => this._moreInfo(c.dhw_volume)}>${t("dhw_volume")} <b>${volume}</b></span>` : nothing}
+                  ${spEntity
+                    ? html`<span class="dhw-setpoint">
+                        ${t("setpoint")}
+                        <span class="setpoint">
+                          <button ?disabled=${!spEnabled || sp - 1 < spMin} @click=${() => this._nudge(spId!, sp - 1, false)}>
+                            <ha-icon icon="mdi:minus"></ha-icon>
+                          </button>
+                          <span class="value ${spId! in this._pending ? "pending" : ""}" @click=${() => this._moreInfo(spId)}
+                            >${Number.isFinite(sp) ? `${sp}°` : "—"}</span
+                          >
+                          <button ?disabled=${!spEnabled || sp + 1 > spMax} @click=${() => this._nudge(spId!, sp + 1, false)}>
+                            <ha-icon icon="mdi:plus"></ha-icon>
+                          </button>
+                        </span>
+                      </span>`
+                    : nothing}
                 </div>`
               : nothing}
             ${mode

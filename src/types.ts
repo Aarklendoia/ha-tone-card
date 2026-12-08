@@ -95,6 +95,10 @@ export interface ToneCardConfig {
   dhw_level?: string;
   dhw_temperature_top?: string;
   dhw_temperature_bottom?: string;
+  /** Consigne d'eau chaude réglable (TOUG : number « Consigne ECS »). */
+  dhw_setpoint?: string;
+  /** Volume d'eau chaude restant (TOUG : « Volume restant ECS », en litres). */
+  dhw_volume?: string;
   energy?: EnergyConfig;
   cost?: EnergyConfig;
   vacation?: VacationConfig;

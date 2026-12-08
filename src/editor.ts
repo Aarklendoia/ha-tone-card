@@ -49,6 +49,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
             entity("dhw_mode", "select"),
             entity("dhw_level", "sensor"),
             { type: "grid", name: "", schema: [entity("dhw_temperature_top", "sensor"), entity("dhw_temperature_bottom", "sensor")] },
+            { type: "grid", name: "", schema: [entity("dhw_setpoint", "number"), entity("dhw_volume", "sensor")] },
           ],
         },
       ]
@@ -156,6 +157,8 @@ const LABELS: Record<string, string> = {
   data_available: "Données disponibles (binary_sensor)",
   gateway_status: "État du protocole (sensor)",
   heating_setback: "Réduit de chauffage en cours",
+  dhw_setpoint: "Consigne eau chaude (number)",
+  dhw_volume: "Volume d'eau chaude restant",
   peak: "Tarif heures pleines (ou tarif unique)",
   off_peak: "Tarif heures creuses",
   faults: "Défauts PAC",
