@@ -83,7 +83,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
     schema: [
       { name: "image", selector: { text: {} } },
       { type: "grid", name: "", schema: [{ name: "show_specs", selector: { boolean: {} } }, { name: "show_energy", selector: { boolean: {} } }] },
-      { name: "show_power_graph", selector: { boolean: {} } },
+      { type: "grid", name: "", schema: [{ name: "show_power_graph", selector: { boolean: {} } }, { name: "show_programs", selector: { boolean: {} } }] },
     ],
   },
 ];
@@ -125,6 +125,7 @@ const LABELS: Record<string, string> = {
   show_specs: "Caractéristiques",
   show_energy: "Énergie",
   show_power_graph: "Courbe de puissance (24 h)",
+  show_programs: "Programmes A à D",
   icon: "Icône",
   climate: "Thermostat (climate)",
   temperature: "Température mesurée",
@@ -179,6 +180,7 @@ export class ToneCardEditor extends LitElement {
       show_specs: true,
       show_energy: true,
       show_power_graph: true,
+      show_programs: true,
       ...this._config,
       power: this._config.power ? String(this._config.power) : undefined,
     };

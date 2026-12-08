@@ -182,18 +182,52 @@ export const styles = css`
   button.seg.active.off { background: var(--tone-off); }
   button.seg.active.dhw { background: var(--tone-dhw); }
 
-  .schedule {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    font-size: 0.8em;
-    color: var(--secondary-text-color);
-    cursor: pointer;
+  /* --- Programmes ------------------------------------------------ */
+  .programs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px;
   }
-  .schedule ha-icon { --mdc-icon-size: 16px; }
-  .schedule.heat ha-icon { color: var(--tone-heat); }
-  .schedule.cool ha-icon { color: var(--tone-cool); }
-  .schedule .slot { display: block; }
+  .program {
+    border: 1px solid var(--divider-color);
+    border-radius: 10px;
+    padding: 6px 8px 4px;
+    cursor: pointer;
+    --tone-prog: var(--tone-heat);
+  }
+  .program.cool { --tone-prog: var(--tone-cool); }
+  .program.active { border-color: var(--tone-prog); }
+  .program-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.85em;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .program-head ha-icon { --mdc-icon-size: 16px; color: var(--tone-prog); }
+  .program .badge {
+    margin-left: auto;
+    font-size: 0.8em;
+    font-weight: 500;
+    color: #fff;
+    background: var(--tone-prog);
+    border-radius: 8px;
+    padding: 0 6px;
+  }
+  .week {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 4px;
+    font-size: 0.65em;
+    color: var(--secondary-text-color);
+  }
+  .week .days { display: grid; grid-template-rows: repeat(7, 11px); line-height: 11px; font-size: 0.9em; }
+  .week svg { width: 100%; height: 77px; display: block; }
+  .week rect.bg { fill: var(--divider-color); opacity: 0.6; }
+  .week rect.on { fill: var(--tone-prog); }
+  .week .hours { display: flex; justify-content: space-between; margin-top: 2px; }
+  .program .raw { font-size: 0.8em; color: var(--secondary-text-color); white-space: pre-line; }
 
   /* --- Pièces ----------------------------------------------------- */
   .rooms {
