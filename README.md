@@ -140,6 +140,10 @@ Les visuels du T.One AIR et du T.One AquaAIR sont des rendus officiels Aldes, d�
 
 Les caractéristiques techniques proviennent des fiches produit publiées sur aldes.fr (relevé de décembre 2026).
 
+## Retours de test
+
+Vous testez la carte sur votre T.One ? Ouvrez une issue avec le modèle [« Retour de test »](https://github.com/Aarklendoia/ha-tone-card/issues/new?template=retour-de-test.yml) : passerelle, versions, parties essayées, ce qui va et ce qui ne va pas. Les retours des utilisateurs TOUG sont particulièrement utiles pour la modification des programmes, qui n'a pas encore été essayée sur une vraie TOUG.
+
 ## Développement
 
 ```bash
