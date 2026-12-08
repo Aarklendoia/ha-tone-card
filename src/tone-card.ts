@@ -12,7 +12,7 @@ import { gatewayMessage } from "./gateway-messages";
 import { dayRanges, parseSchedule } from "./schedule";
 import "./editor";
 
-const VERSION = "0.8.0"; // x-release-please-version
+const VERSION = "0.9.0"; // x-release-please-version
 const SETPOINT_DEBOUNCE_MS = 900;
 const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
