@@ -83,6 +83,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
     schema: [
       { name: "image", selector: { text: {} } },
       { type: "grid", name: "", schema: [{ name: "show_specs", selector: { boolean: {} } }, { name: "show_energy", selector: { boolean: {} } }] },
+      { name: "show_power_graph", selector: { boolean: {} } },
     ],
   },
 ];
@@ -123,6 +124,7 @@ const LABELS: Record<string, string> = {
   image: "Image (URL, vide = officielle)",
   show_specs: "Caractéristiques",
   show_energy: "Énergie",
+  show_power_graph: "Courbe de puissance (24 h)",
   icon: "Icône",
   climate: "Thermostat (climate)",
   temperature: "Température mesurée",
@@ -173,7 +175,13 @@ export class ToneCardEditor extends LitElement {
 
   render() {
     if (!this.hass || !this._config) return nothing;
-    const data = { ...this._config, power: this._config.power ? String(this._config.power) : undefined };
+    const data = {
+      show_specs: true,
+      show_energy: true,
+      show_power_graph: true,
+      ...this._config,
+      power: this._config.power ? String(this._config.power) : undefined,
+    };
     const rooms = this._config.rooms ?? [];
     return html`
       <ha-form

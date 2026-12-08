@@ -101,11 +101,12 @@ rooms:
 | `image` | URL d'un visuel personnalisé, ou `false` pour le masquer. |
 | `air_mode` | Select du mode global. |
 | `outdoor_temperature`, `valve`, `last_message` | Pastilles d'état de l'en-tête. |
+| `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
 | `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
 | `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances, affiché seulement si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
-| `show_specs`, `show_energy` | `true` par défaut. |
+| `show_specs`, `show_energy`, `show_power_graph` | `true` par défaut. |
 
 Un éditeur visuel est fourni. Il permet aussi d'ajouter, de réordonner et de supprimer les pièces.
 
