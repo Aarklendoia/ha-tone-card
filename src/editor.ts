@@ -67,6 +67,12 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   },
   {
     type: "expandable",
+    name: "tariffs",
+    title: "Tarifs",
+    schema: [{ type: "grid", name: "", schema: [entity("peak", "sensor"), entity("off_peak", "sensor")] }],
+  },
+  {
+    type: "expandable",
     name: "programs",
     title: "Plannings des programmes",
     schema: [{ type: "grid", name: "", schema: ["a", "b", "c", "d"].map((k) => entity(k, "sensor")) }],
@@ -150,6 +156,8 @@ const LABELS: Record<string, string> = {
   data_available: "Données disponibles (binary_sensor)",
   gateway_status: "État du protocole (sensor)",
   heating_setback: "Réduit de chauffage en cours",
+  peak: "Tarif heures pleines (ou tarif unique)",
+  off_peak: "Tarif heures creuses",
   faults: "Défauts PAC",
   filter: "État du filtre",
   defrost: "Dégivrage",

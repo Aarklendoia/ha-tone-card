@@ -120,6 +120,10 @@ export class ToneCard extends LitElement {
         return_input: find("datetime", "vacation_return_draft"),
         program: find("button", "program_vacation"),
       }),
+      tariffs: prune({
+        peak: find("sensor", "peak_energy_tariff"),
+        off_peak: find("sensor", "off_peak_energy_tariff"),
+      }),
       technical: prune({
         compressor_frequency: find("sensor", "compressor_frequency"),
         compressor_target_frequency: find("sensor", "compressor_target_frequency"),
@@ -261,6 +265,7 @@ export class ToneCard extends LitElement {
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
       ...Object.values(c.technical ?? {}),
+      ...Object.values(c.tariffs ?? {}),
     ];
     for (const r of c.rooms ?? []) ids.push(r.climate, r.temperature, r.humidity, r.setpoint, ...asArray(r.vents));
     return ids.filter((x): x is string => !!x);
@@ -872,8 +877,34 @@ export class ToneCard extends LitElement {
             </div>`;
           })}
         </div>
+        ${this._renderTariffs()}
       </div>
     `;
+  }
+
+  /** Tarifs de l'énergie connus de la PAC : heures pleines et heures creuses, ou tarif unique. */
+  private _renderTariffs() {
+    const c = this._config!;
+    const t = this._t;
+    const lang = this.hass?.locale?.language;
+    const price = (id?: string) => {
+      const e = this._st(id);
+      const n = isAvailable(e) ? Number(e!.state) : NaN;
+      if (Number.isNaN(n)) return undefined;
+      const unit = String(e!.attributes.unit_of_measurement ?? "€/kWh").replace(/^EUR/, "€");
+      return { id: id!, text: `${n.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 3 })} ${unit}` };
+    };
+    const peak = price(c.tariffs?.peak);
+    const off = price(c.tariffs?.off_peak);
+    if (!peak && !off) return nothing;
+    const item = (label: string, title: string, p: { id: string; text: string }) =>
+      html`<span title=${title} @click=${() => this._moreInfo(p.id)}>${label} <b>${p.text}</b></span>`;
+    return html`<div class="tariffs">
+      <ha-icon icon="mdi:cash-clock"></ha-icon>
+      ${peak && off
+        ? [item(t("tariff_peak_short"), t("tariff_peak"), peak), item(t("tariff_off_peak_short"), t("tariff_off_peak"), off)]
+        : item(t("tariff"), t("tariff"), (peak ?? off)!)}
+    </div>`;
   }
 
   private _renderTechnical() {

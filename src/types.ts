@@ -99,6 +99,8 @@ export interface ToneCardConfig {
   cost?: EnergyConfig;
   vacation?: VacationConfig;
   technical?: TechnicalConfig;
+  /** Tarifs de l'énergie réglés dans la PAC, affichés sous les coûts. */
+  tariffs?: { peak?: string; off_peak?: string };
   rooms?: RoomConfig[];
   show_specs?: boolean;
   show_energy?: boolean;
