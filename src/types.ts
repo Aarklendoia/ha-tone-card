@@ -106,6 +106,8 @@ export interface ToneCardConfig {
   show_power_graph?: boolean;
   /** Période affichée par défaut dans la section Énergie (« total » par défaut). */
   energy_period?: "day" | "week" | "month" | "year" | "total";
+  /** Réduit de chauffage en cours, en °C (aldes_usb : active_heating_setback). */
+  heating_setback?: string;
   /** Capteur texte des défauts PAC (TOUG « Défauts », « Aucun » sans défaut). */
   faults?: string;
   /** État du filtre (TOUG « État Filtre » : Bon / Moyen / Mauvais). */

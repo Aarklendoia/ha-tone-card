@@ -100,6 +100,7 @@ export class ToneCard extends LitElement {
       air_mode: airMode,
       outdoor_temperature: find("sensor", "outside_temperature"),
       last_message: find("sensor", "last_message"),
+      heating_setback: find("sensor", "active_heating_setback"),
       faults: find("sensor", "defauts"),
       filter: find("sensor", "etat_filtre"),
       defrost: find("binary_sensor", "etat_degivrage"),
@@ -254,7 +255,7 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.heating_setback,
       ...Object.values(c.programs ?? {}),
       c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
@@ -354,6 +355,7 @@ export class ToneCard extends LitElement {
                   ${air.kind === "off" ? t("off") : `${t(air.kind)} · ${airModeLabel(t, air.kind, air.flavor, air.program)}`}
                 </span>`
               : nothing}
+            ${this._renderSetback(air?.kind)}
             ${this._fmt(c.outdoor_temperature, 0)
               ? html`<span class="chip" @click=${() => this._moreInfo(c.outdoor_temperature)}>
                   <ha-icon icon="mdi:home-thermometer-outline"></ha-icon>${t("outdoor")} ${this._fmt(c.outdoor_temperature, 0)}
@@ -397,6 +399,18 @@ export class ToneCard extends LitElement {
     if (!alert) return nothing;
     return html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
+    </span>`;
+  }
+
+  /** Réduit de chauffage appliqué par la PAC (Éco, plage Éco d'un programme). */
+  private _renderSetback(kind?: AirKind) {
+    const id = this._config!.heating_setback;
+    const e = this._st(id);
+    const n = isAvailable(e) ? Number(e!.state) : NaN;
+    if (kind !== "heat" || !(n > 0)) return nothing;
+    const v = n.toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: 1 });
+    return html`<span class="chip heat" title=${this._t("setback_hint")} @click=${() => this._moreInfo(id)}>
+      <ha-icon icon="mdi:thermometer-chevron-down"></ha-icon>${this._t("setback")} −${v} ${e!.attributes.unit_of_measurement ?? "°C"}
     </span>`;
   }
 
