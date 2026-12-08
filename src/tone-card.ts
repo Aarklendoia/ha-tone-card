@@ -7,6 +7,7 @@ import { IMAGES, fallbackSvg, unitImage } from "./images";
 import { getCommonSpecs, getSpecs } from "./specs";
 import { styles } from "./styles";
 import { fetchPower, sparkline, type Point } from "./power-graph";
+import { ENERGY_PERIODS, fetchPeriodChanges, type EnergyPeriod } from "./energy";
 import { gatewayMessage } from "./gateway-messages";
 import { dayRanges, parseSchedule } from "./schedule";
 import "./editor";
@@ -44,6 +45,11 @@ export class ToneCard extends LitElement {
   private _powerFor?: string;
   private _powerAt = 0;
   /** Formulaire des vacances ouvert : dates au format datetime-local. */
+  @state() private _energyPeriod?: EnergyPeriod;
+  /** Consommations de la période choisie, par entité ; undefined pendant le chargement. */
+  @state() private _energy?: Record<string, number>;
+  private _energyFor?: string;
+  private _energyAt = 0;
   @state() private _vacForm?: { dep: string; ret: string; error?: string; busy?: boolean };
 
   static styles = styles;
@@ -141,7 +147,7 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
@@ -149,6 +155,34 @@ export class ToneCard extends LitElement {
 
   protected updated(): void {
     this._loadPower();
+    this._loadEnergy();
+  }
+
+  private get _period(): EnergyPeriod {
+    return this._energyPeriod ?? this._config?.energy_period ?? "total";
+  }
+
+  private _loadEnergy(): void {
+    const c = this._config;
+    const period = this._period;
+    const ids = [...Object.values(c?.energy ?? {}), ...Object.values(c?.cost ?? {})].filter((x): x is string => !!x);
+    if (!c?.show_energy || period === "total" || !ids.length || !this.hass?.callWS) {
+      this._energyFor = undefined;
+      return;
+    }
+    const key = `${period}|${ids.join(",")}`;
+    const now = Date.now();
+    if (key === this._energyFor && now - this._energyAt < POWER_REFRESH_MS) return;
+    if (key !== this._energyFor) this._energy = undefined;
+    this._energyFor = key;
+    this._energyAt = now;
+    fetchPeriodChanges(this.hass, ids, period)
+      .then((r) => {
+        if (this._energyFor === key) this._energy = r;
+      })
+      .catch(() => {
+        if (this._energyFor === key) this._energy = {};
+      });
   }
 
   private _loadPower(): void {
@@ -733,6 +767,8 @@ export class ToneCard extends LitElement {
   private _renderEnergy() {
     const c = this._config!;
     const t = this._t;
+    const lang = this.hass?.locale?.language;
+    const period = this._period;
     const items: { key: "heating" | "cooling" | "dhw" | "total"; cls: string; icon: string; label: string }[] = [
       { key: "heating", cls: "s-heat", icon: "mdi:fire", label: t("heat") },
       { key: "cooling", cls: "s-cool", icon: "mdi:snowflake", label: t("cool") },
@@ -741,20 +777,43 @@ export class ToneCard extends LitElement {
     ];
     const shown = items.filter((i) => c.energy?.[i.key] && this._st(c.energy[i.key]));
     if (!shown.length) return nothing;
+    // Valeur de la période : index du compteur pour « total », sinon variation lue dans les statistiques.
+    const value = (id: string | undefined, digits: number): string | undefined => {
+      const e = this._st(id);
+      if (!e) return undefined;
+      const n = period === "total" ? (isAvailable(e) ? Number(e.state) : NaN) : this._energy?.[id!];
+      if (n === undefined || Number.isNaN(n)) return undefined;
+      const d = digits < 2 && Math.abs(n) >= 100 ? 0 : digits;
+      return n.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: period === "total" ? 0 : d });
+    };
+    const loading = period !== "total" && !this._energy;
     return html`
       <div class="section">
-        <div class="section-title"><ha-icon icon="mdi:chart-bar"></ha-icon>${t("energy")}</div>
-        <div class="energy">
+        <div class="section-title energy-title">
+          <ha-icon icon="mdi:chart-bar"></ha-icon>${t("energy")}
+          <div class="periods" role="tablist">
+            ${ENERGY_PERIODS.map(
+              (p) => html`<button
+                role="tab"
+                aria-selected=${p === period}
+                class=${p === period ? "active" : ""}
+                @click=${() => (this._energyPeriod = p)}
+              >${t(`period_${p}` as LocalizeKey)}</button>`,
+            )}
+          </div>
+        </div>
+        <div class="energy ${loading ? "loading" : ""}">
           ${shown.map((i) => {
-            const e = this._st(c.energy![i.key])!;
-            const cost = this._fmt(c.cost?.[i.key], 2);
-            return html`<div class="stat ${i.cls}" @click=${() => this._moreInfo(e.entity_id)}>
+            const id = c.energy![i.key]!;
+            const e = this._st(id)!;
+            const v = value(id, period === "total" ? 0 : 1);
+            const costId = c.cost?.[i.key];
+            const cost = value(costId, 2);
+            const costUnit = this._st(costId)?.attributes.unit_of_measurement;
+            return html`<div class="stat ${i.cls}" @click=${() => this._moreInfo(id)}>
               <div class="label"><ha-icon .icon=${i.icon}></ha-icon>${i.label}</div>
-              <div class="value">
-                ${isAvailable(e) ? Number(e.state).toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: 0 }) : "—"}
-                <small>${e.attributes.unit_of_measurement ?? ""}</small>
-              </div>
-              ${cost ? html`<div class="cost">${cost}</div>` : nothing}
+              <div class="value">${v ?? "—"} <small>${e.attributes.unit_of_measurement ?? ""}</small></div>
+              ${cost ? html`<div class="cost">${cost}${costUnit ? ` ${costUnit}` : ""}</div>` : nothing}
             </div>`;
           })}
         </div>

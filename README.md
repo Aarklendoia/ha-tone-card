@@ -11,7 +11,7 @@ Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. 
 - le **mode global** (Confort / Éco / Programmes A-B en chauffage, Confort / Boost / Programmes C-D en clim, Arrêt) ;
 - chaque **pièce** : température, humidité, consigne en ±1 °C (le mode chauffage / clim est global, il suit la PAC), état des **bouches motorisées** ;
 - l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost ;
-- l'**énergie et les coûts** (chauffage, froid, ECS, total) ;
+- l'**énergie et les coûts** (chauffage, froid, ECS, total), pour le jour, la semaine, le mois, l'année ou depuis la mise en service ;
 - les **programmes** A à D : planning de la semaine heure par heure (lecture seule) ;
 - les **vacances** : dates de départ et de retour, programmation depuis la carte et annulation.
 
@@ -107,6 +107,7 @@ rooms:
 | `image` | URL d'un visuel personnalisé, ou `false` pour le masquer. |
 | `air_mode` | Select du mode global. |
 | `outdoor_temperature`, `valve`, `last_message` | Pastilles d'état de l'en-tête. |
+| `energy_period` | Période affichée à l'ouverture dans la section Énergie : `day`, `week`, `month`, `year` ou `total` (index des compteurs, par défaut). Les boutons de la section permettent d'en changer. Les périodes viennent des statistiques long terme de Home Assistant, arrêtées à la dernière heure pleine. |
 | `message_timeout` | Minutes pendant lesquelles le dernier message de la passerelle reste affiché après son arrivée (`10` par défaut, `0` pour le garder). |
 | `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (USB, stockage, reprise bloquée) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |

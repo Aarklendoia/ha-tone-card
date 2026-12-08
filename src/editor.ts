@@ -86,6 +86,21 @@ const MAIN_SCHEMA = (aqua: boolean) => [
     schema: [
       { name: "image", selector: { text: {} } },
       { type: "grid", name: "", schema: [{ name: "show_specs", selector: { boolean: {} } }, { name: "show_energy", selector: { boolean: {} } }] },
+      {
+        name: "energy_period",
+        selector: {
+          select: {
+            mode: "dropdown",
+            options: [
+              { value: "day", label: "Aujourd'hui" },
+              { value: "week", label: "Cette semaine" },
+              { value: "month", label: "Ce mois-ci" },
+              { value: "year", label: "Cette année" },
+              { value: "total", label: "Total des compteurs" },
+            ],
+          },
+        },
+      },
       { type: "grid", name: "", schema: [{ name: "show_power_graph", selector: { boolean: {} } }, { name: "show_programs", selector: { boolean: {} } }] },
     ],
   },
@@ -133,6 +148,7 @@ const LABELS: Record<string, string> = {
   image: "Image (URL, vide = officielle)",
   show_specs: "Caractéristiques",
   show_energy: "Énergie",
+  energy_period: "Période d'énergie par défaut",
   show_power_graph: "Courbe de puissance (24 h)",
   show_programs: "Programmes A à D",
   icon: "Icône",
