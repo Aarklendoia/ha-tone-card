@@ -37,6 +37,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   { type: "grid", name: "", schema: [entity("power_sensor", "sensor"), entity("last_message", ["sensor", "text_sensor"])] },
   { name: "message_timeout", selector: { number: { min: 0, max: 1440, step: 1, mode: "box", unit_of_measurement: "min" } } },
   { type: "grid", name: "", schema: [entity("data_available", "binary_sensor"), entity("gateway_status", "sensor")] },
+  { type: "grid", name: "", schema: [entity("faults", ["sensor", "text_sensor"]), entity("filter", "sensor"), entity("defrost", "binary_sensor")] },
   ...(aqua
     ? [
         {
@@ -126,6 +127,9 @@ const LABELS: Record<string, string> = {
   message_timeout: "Masquer le message après (min, 0 = jamais)",
   data_available: "Données disponibles (binary_sensor)",
   gateway_status: "État du protocole (sensor)",
+  faults: "Défauts PAC",
+  filter: "État du filtre",
+  defrost: "Dégivrage",
   power_sensor: "Puissance instantanée (W)",
   a: "Programme A",
   b: "Programme B",

@@ -52,6 +52,9 @@ const states = Object.fromEntries([
   // TOUG
   s("select.mode_air", "Confort Clim", { options: TOUG_MODES }),
   s("sensor.aiguillage_vanne", "Air", {}),
+  s("sensor.toug_defauts", location.hash.includes("fault") ? "25, 30" : "Aucun", {}),
+  s("sensor.toug_etat_filtre", location.hash.includes("fault") ? "Mauvais" : "Moyen", {}),
+  s("binary_sensor.toug_etat_degivrage", "on", {}),
   s("number.thermostat_k1a", 24, { friendly_name: "Thermostat K1a", min: 22, max: 31, step: 1 }),
   s("number.thermostat_k2", 25, { friendly_name: "Thermostat K2", min: 22, max: 31, step: 1 }),
   s("sensor.temperature_sejour", 26.4, { unit_of_measurement: "°C" }),
@@ -137,7 +140,7 @@ const CONFIGS = [
   },
   {
     type: "custom:tone-card", name: "TOUG AIR", model: "air", variant: "reversible", power: 6,
-    air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne",
+    air_mode: "select.mode_air", valve: "sensor.aiguillage_vanne", faults: "sensor.toug_defauts", filter: "sensor.toug_etat_filtre", defrost: "binary_sensor.toug_etat_degivrage",
     dhw_temperature_top: "sensor.toug_temperature_haut", dhw_temperature_bottom: "sensor.toug_temperature_bas",
     show_energy: false,
     rooms: [

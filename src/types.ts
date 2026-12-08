@@ -94,6 +94,12 @@ export interface ToneCardConfig {
   show_power_graph?: boolean;
   /** Période affichée par défaut dans la section Énergie (« total » par défaut). */
   energy_period?: "day" | "week" | "month" | "year" | "total";
+  /** Capteur texte des défauts PAC (TOUG « Défauts », « Aucun » sans défaut). */
+  faults?: string;
+  /** État du filtre (TOUG « État Filtre » : Bon / Moyen / Mauvais). */
+  filter?: string;
+  /** Dégivrage en cours (TOUG « Etat dégivrage »). */
+  defrost?: string;
   /** Minutes pendant lesquelles last_message reste affiché (10 par défaut, 0 = toujours). */
   message_timeout?: number;
   /** Grilles hebdomadaires des programmes A..D (true par défaut). */
