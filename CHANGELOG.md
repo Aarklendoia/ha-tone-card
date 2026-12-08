@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.1.1...v0.2.0) (2026-12-08)
+
+
+### Features
+
+* add a 24-hour power sparkline under the header chips ([#12](https://github.com/Aarklendoia/ha-tone-card/issues/12)) ([84e35a2](https://github.com/Aarklendoia/ha-tone-card/commit/84e35a2085bfc9780caf8f08b9c97f467861cf6c))
+
+
+### Bug Fixes
+
+* rename the card to T-One Card ([#9](https://github.com/Aarklendoia/ha-tone-card/issues/9)) ([fe1da13](https://github.com/Aarklendoia/ha-tone-card/commit/fe1da138d2f5bfe2154d620ecb018817b664cd3e))
+
+
+### Reverts
+
+* fix: rename the card to T-One Card ([#11](https://github.com/Aarklendoia/ha-tone-card/issues/11)) ([47ba663](https://github.com/Aarklendoia/ha-tone-card/commit/47ba663873ecd065c2b9121b9202ced085028d64))
+
 ## [0.1.1](https://github.com/Aarklendoia/ha-tone-card/compare/v0.1.0...v0.1.1) (2026-12-08)
 
 
