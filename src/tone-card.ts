@@ -119,7 +119,7 @@ export class ToneCard extends LitElement {
 
   getCardSize(): number {
     const rooms = this._config?.rooms?.length ?? 0;
-    const programs = this._config?.programs && this._config.show_programs !== false ? 4 : 0;
+    const programs = this._config?.programs && this._config.show_programs !== false ? 1 : 0;
     return 4 + programs + Math.ceil(rooms / 2) * 3 + (this._config?.model === "aquaair" ? 2 : 0);
   }
 
@@ -398,10 +398,17 @@ export class ToneCard extends LitElement {
       </div>`;
     };
 
-    return html`<div class="section">
-      <div class="section-title"><ha-icon icon="mdi:calendar-week"></ha-icon>${t("programs")}</div>
+    const current = active && keys.includes(active as (typeof keys)[number]) ? active : undefined;
+    // Replié par défaut : quatre grilles prennent trop de hauteur sur mobile.
+    return html`<details class="programs-details">
+      <summary>
+        <ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("programs")}
+        ${current
+          ? html`<span class="program-now ${air!.kind}">${t("program")} ${current.toUpperCase()} · ${t("active")}</span>`
+          : nothing}
+      </summary>
       <div class="programs">${keys.map(block)}</div>
-    </div>`;
+    </details>`;
   }
 
   /** Préfixe commun des friendly_name des pièces (« Aldes T.One AquaAIR 826ef8 »), à masquer. */

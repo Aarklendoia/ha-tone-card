@@ -183,6 +183,16 @@ export const styles = css`
   button.seg.active.dhw { background: var(--tone-dhw); }
 
   /* --- Programmes ------------------------------------------------ */
+  details.programs-details { border-top: none; padding-top: 0; }
+  details.programs-details .programs { margin-top: 8px; }
+  .program-now {
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 1.1em;
+    font-weight: 500;
+    color: var(--tone-heat);
+  }
+  .program-now.cool { color: var(--tone-cool); }
   .programs {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
