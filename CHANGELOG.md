@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.9.0...v0.10.0) (2026-12-08)
+
+
+### Features
+
+* show heat pump faults, filter wear and defrost in the header ([#27](https://github.com/Aarklendoia/ha-tone-card/issues/27)) ([17297ab](https://github.com/Aarklendoia/ha-tone-card/commit/17297abac6bb0effe37ef6137316b2fc11878c7e))
+
 ## [0.9.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.8.0...v0.9.0) (2026-12-08)
 
 
