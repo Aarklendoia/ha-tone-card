@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { HassEntity, HomeAssistant, RoomConfig, ToneCardConfig, TonePower } from "./types";
 import { FLAVOR_ICON, KIND_ICON, parseAirMode, parseDhwMode, type AirKind, type AirMode } from "./modes";
@@ -8,6 +8,7 @@ import { getCommonSpecs, getSpecs } from "./specs";
 import { styles } from "./styles";
 import { fetchPower, sparkline, type Point } from "./power-graph";
 import { gatewayMessage } from "./gateway-messages";
+import { dayRanges, parseSchedule } from "./schedule";
 import "./editor";
 
 const VERSION = "0.3.0"; // x-release-please-version
@@ -113,7 +114,8 @@ export class ToneCard extends LitElement {
 
   getCardSize(): number {
     const rooms = this._config?.rooms?.length ?? 0;
-    return 4 + Math.ceil(rooms / 2) * 3 + (this._config?.model === "aquaair" ? 2 : 0);
+    const programs = this._config?.programs && this._config.show_programs !== false ? 4 : 0;
+    return 4 + programs + Math.ceil(rooms / 2) * 3 + (this._config?.model === "aquaair" ? 2 : 0);
   }
 
   getGridOptions() {
@@ -218,6 +220,7 @@ export class ToneCard extends LitElement {
       <ha-card>
         ${this._renderHeader()}
         ${c.air_mode ? this._renderModes() : nothing}
+        ${c.show_programs !== false && c.programs ? this._renderPrograms() : nothing}
         ${this._renderVacation()}
         ${c.rooms?.length ? this._renderRooms() : nothing}
         ${c.model === "aquaair" && (c.dhw_mode || c.dhw_level) ? this._renderDhw() : nothing}
@@ -339,24 +342,60 @@ export class ToneCard extends LitElement {
           })}
           ${off ? html`<div class="mode-label"></div><div class="mode-group">${btn(off)}</div>` : nothing}
         </div>
-        ${this._renderSchedule()}
       </div>
     `;
   }
 
-  private _renderSchedule() {
+  private _renderPrograms() {
+    const t = this._t;
+    const c = this._config!;
+    const fr = (this.hass?.locale?.language ?? this.hass?.language ?? "").startsWith("fr");
+    const letters = fr ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"];
+    const names = fr ? ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
     const air = this._currentAir();
-    const key = air?.program?.toLowerCase() as "a" | "b" | "c" | "d" | undefined;
-    const id = key ? this._config!.programs?.[key] : undefined;
-    const e = this._st(id);
-    if (!isAvailable(e)) return nothing;
-    const days: Record<string, string> = (this.hass?.locale?.language ?? this.hass?.language ?? "").startsWith("fr")
-      ? { Mon: "lun", Tue: "mar", Wed: "mer", Thu: "jeu", Fri: "ven", Sat: "sam", Sun: "dim" }
-      : {};
-    const text = e!.state.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => days[d] ?? d);
-    return html`<div class="schedule ${air!.kind}" @click=${() => this._moreInfo(id)}>
-      <ha-icon icon="mdi:calendar-clock"></ha-icon>
-      <span>${text.split(/;\s*/).map((part) => html`<span class="slot">${part}</span>`)}</span>
+    const active = air?.flavor === "program" ? air.program?.toLowerCase() : undefined;
+    const keys = (["a", "b", "c", "d"] as const).filter(
+      (k) => isAvailable(this._st(c.programs?.[k])) && !(c.variant === "heating" && (k === "c" || k === "d")),
+    );
+    if (!keys.length) return nothing;
+
+    const block = (k: (typeof keys)[number]) => {
+      const id = c.programs![k]!;
+      const text = this._st(id)!.state;
+      const kind: AirKind = k === "a" || k === "b" ? "heat" : "cool";
+      const week = parseSchedule(text);
+      const rest = t(kind === "heat" ? "eco" : "off");
+      const body = week
+        ? html`<div class="week">
+            <div class="days">${letters.map((l) => html`<span>${l}</span>`)}</div>
+            <svg viewBox="0 0 24 7" preserveAspectRatio="none" aria-hidden="true">
+              ${week.map((day, d) => {
+                const ranges = dayRanges(day);
+                const label = `${names[d]} ${ranges.length ? ranges.map((r) => `${hh(r.from)}-${hh(r.to)}`).join(", ") : rest}`;
+                return svg`<g>
+                  <title>${label}</title>
+                  <rect class="bg" x="0" y=${d + 0.1} width="24" height="0.8"></rect>
+                  ${ranges.map((r) => svg`<rect class="on" x=${r.from} y=${d + 0.1} width=${r.to - r.from} height="0.8"></rect>`)}
+                </g>`;
+              })}
+            </svg>
+            <div></div>
+            <div class="hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+          </div>`
+        : html`<div class="raw">${text}</div>`;
+      return html`<div class="program ${kind} ${active === k ? "active" : ""}" @click=${() => this._moreInfo(id)}>
+        <div class="program-head">
+          <ha-icon icon="mdi:calendar-clock"></ha-icon>${t("program")} ${k.toUpperCase()}
+          ${active === k ? html`<span class="badge">${t("active")}</span>` : nothing}
+        </div>
+        ${body}
+      </div>`;
+    };
+
+    return html`<div class="section">
+      <div class="section-title"><ha-icon icon="mdi:calendar-week"></ha-icon>${t("programs")}</div>
+      <div class="programs">${keys.map(block)}</div>
     </div>`;
   }
 

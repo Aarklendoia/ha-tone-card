@@ -58,6 +58,10 @@ const states = Object.fromEntries([
   s("sensor.toug_temperature_haut", 51.8, { unit_of_measurement: "°C" }),
   s("sensor.toug_temperature_bas", 38.2, { unit_of_measurement: "°C" }),
   s("sensor.pac_puissance", 1480, { unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+  s("sensor.aldes_program_a_schedule", "Mon-Fri 07:00-09:00, 17:00-22:00; Sat-Sun 08:00-23:00"),
+  s("sensor.aldes_program_b_schedule", "Mon-Fri 07:00-09:00, 12:00-14:00, 17:00-22:00; Sat-Sun 08:00-23:00"),
+  s("sensor.aldes_program_c_schedule", "Mon-Fri 14:00-20:00; Sat-Sun Comfort"),
+  s("sensor.aldes_program_d_schedule", "C=Comfort .=Off; Mon .......CC...CC...CCCC...; Tue .......CC...CC...CCCC...; Wed ........CCCCCCCC........; Thu .......CC...CC...CCCC...; Fri .......CC...CC...CCCC...; Sat Off; Sun ..........CCCCCC........"),
 ]);
 
 const log = (...a) => (document.getElementById("log").textContent += a.join(" ") + "\n");
@@ -96,6 +100,7 @@ const CONFIGS = [
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
     vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation" },
+    programs: { a: "sensor.aldes_program_a_schedule", b: "sensor.aldes_program_b_schedule", c: "sensor.aldes_program_c_schedule", d: "sensor.aldes_program_d_schedule" },
     rooms: [
       { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },
       { name: "Cuisine", climate: "climate.aldes_k2" },

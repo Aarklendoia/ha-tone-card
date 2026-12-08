@@ -12,6 +12,7 @@ Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. 
 - chaque **pièce** : température, humidité, consigne en ±1 °C (le mode chauffage / clim est global, il suit la PAC), état des **bouches motorisées** ;
 - l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost ;
 - l'**énergie et les coûts** (chauffage, froid, ECS, total) ;
+- les **programmes** A à D : planning de la semaine heure par heure (lecture seule) ;
 - les **vacances** : dates de départ et de retour, et un bouton pour les annuler.
 
 Deux passerelles locales sont prises en charge :
@@ -104,9 +105,10 @@ rooms:
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). |
 | `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
+| `programs.a` … `programs.d` | Plannings des programmes A, B (chauffage), C et D (clim), affichés en grilles semaine × heure, le programme en cours mis en avant. Formats lus : capteurs `program_x_schedule` d'aldes_usb, et texte « Lundi : 7h-9h, 17h-22h » de la TOUG. Un texte non reconnu est affiché tel quel. |
 | `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances, affiché seulement si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
-| `show_specs`, `show_energy`, `show_power_graph` | `true` par défaut. |
+| `show_specs`, `show_energy`, `show_power_graph`, `show_programs` | `true` par défaut. |
 
 Un éditeur visuel est fourni. Il permet aussi d'ajouter, de réordonner et de supprimer les pièces.
 
