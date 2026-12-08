@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.10.0...v0.11.0) (2026-12-08)
+
+
+### Features
+
+* add a collapsible technical section with compressor readings ([#29](https://github.com/Aarklendoia/ha-tone-card/issues/29)) ([3c3a718](https://github.com/Aarklendoia/ha-tone-card/commit/3c3a718a451509b4f050e25ff075a96a3d81f7d7))
+
 ## [0.10.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.9.0...v0.10.0) (2026-12-08)
 
 
