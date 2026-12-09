@@ -110,6 +110,8 @@ export class ToneCard extends LitElement {
       faults: find("sensor", "defauts"),
       filter: find("sensor", "etat_filtre"),
       defrost: find("binary_sensor", "etat_degivrage"),
+      outdoor_fault: find("sensor", "defaut_unite_exterieure"),
+      compressor_protection: find("sensor", "protection_compresseur"),
       data_available: find("binary_sensor", "data_available"),
       gateway_status: find("sensor", "protocol_status"),
       dhw_mode: dhwMode,
@@ -272,7 +274,7 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.heating_setback,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
       ...Object.values(c.programs ?? {}),
       c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
@@ -448,6 +450,24 @@ export class ToneCard extends LitElement {
     if (filterLevel) {
       chips.push(html`<span class="chip ${filterLevel}" title=${filter!.state} @click=${() => this._moreInfo(c.filter)}>
         <ha-icon icon="mdi:air-filter"></ha-icon>${t(filterLevel === "alert" ? "filter_replace" : "filter_check")}
+      </span>`);
+    }
+    const outdoor = this._st(c.outdoor_fault);
+    if (isAvailable(outdoor) && !NO_FAULT.test(outdoor!.state.trim())) {
+      chips.push(html`<span class="chip alert" title=${`${t("outdoor_fault_hint")} : ${outdoor!.state}`} @click=${() => this._moreInfo(c.outdoor_fault)}>
+        <ha-icon icon="mdi:alert-octagon"></ha-icon>${t("outdoor_fault")} ${outdoor!.state}
+      </span>`);
+    }
+    const protection = this._st(c.compressor_protection);
+    if (isAvailable(protection) && !NO_FAULT.test(protection!.state.trim())) {
+      chips.push(html`<span class="chip warn" title=${protection!.state} @click=${() => this._moreInfo(c.compressor_protection)}>
+        <ha-icon icon="mdi:shield-alert-outline"></ha-icon>${t("compressor_protection")}
+      </span>`);
+    }
+    const refrigerant = this._st(c.technical?.refrigerant_state);
+    if (isAvailable(refrigerant) && /s[ée]curit[ée]|safety/i.test(refrigerant!.state)) {
+      chips.push(html`<span class="chip alert" title=${refrigerant!.state} @click=${() => this._moreInfo(c.technical?.refrigerant_state)}>
+        <ha-icon icon="mdi:pipe-valve"></ha-icon>${t("refrigerant_safety")}
       </span>`);
     }
     if (this._st(c.defrost)?.state === "on") {
@@ -1125,6 +1145,25 @@ export class ToneCard extends LitElement {
     add("gas_temperature", "mdi:thermometer-lines", t("gas_line"));
     add("outside_exchanger_temperature", "mdi:hvac", t("outside_exchanger"));
     add("indoor_fan_speed", "mdi:fan", t("indoor_fan"));
+    add("dhw_liquid_temperature", "mdi:thermometer-water", t("dhw_liquid_temperature"), 1);
+    add("exchanger_bend_temperature", "mdi:thermometer-lines", t("exchanger_bend_temperature"), 1);
+    add("exchanger_capillary_temperature", "mdi:thermometer-lines", t("exchanger_capillary_temperature"), 1);
+    add("dhw_exchanger_pressure", "mdi:gauge", t("dhw_exchanger_pressure"), 2);
+    add("expansion_valve_position", "mdi:valve", t("expansion_valve_position"), 0);
+    add("outdoor_fan_level", "mdi:fan", t("outdoor_fan_level"), 0);
+    add("target_airflow", "mdi:weather-windy", t("target_airflow"), 0);
+    add("target_air_speed", "mdi:speedometer", t("target_air_speed"), 0);
+    add("target_static_pressure", "mdi:gauge", t("target_static_pressure"), 0);
+    const runtime = num(tech.compressor_runtime);
+    if (runtime !== undefined) {
+      const perHour: Record<string, number> = { s: 3600, min: 60, h: 1, d: 1 / 24 };
+      const hours = runtime / (perHour[unit(tech.compressor_runtime, "s")] ?? 3600);
+      tiles.push({ icon: "mdi:timer-outline", label: t("compressor_runtime"), value: `${fmt(hours)} h`, id: tech.compressor_runtime! });
+    }
+    const refrigerant = this._st(tech.refrigerant_state);
+    if (isAvailable(refrigerant)) {
+      tiles.push({ icon: "mdi:pipe-valve", label: t("refrigerant_state"), value: refrigerant!.state, id: tech.refrigerant_state! });
+    }
 
     const running = freq !== undefined && freq > 0;
     return html`<details class="tech-details">

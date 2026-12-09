@@ -60,6 +60,20 @@ export interface TechnicalConfig {
   gas_temperature?: string;
   outside_exchanger_temperature?: string;
   indoor_fan_speed?: string;
+  /** TOUG uniquement (capteurs de la télécommande). */
+  dhw_liquid_temperature?: string;
+  exchanger_bend_temperature?: string;
+  exchanger_capillary_temperature?: string;
+  dhw_exchanger_pressure?: string;
+  expansion_valve_position?: string;
+  outdoor_fan_level?: string;
+  target_airflow?: string;
+  target_air_speed?: string;
+  target_static_pressure?: string;
+  /** Temps cumulé de marche du compresseur (TOUG : « Temps cumul compresseur ON »). */
+  compressor_runtime?: string;
+  /** État du circuit frigo (TOUG, texte) : une alerte apparaît en « Position Sécurité ». */
+  refrigerant_state?: string;
 }
 
 export interface VacationConfig {
@@ -138,6 +152,10 @@ export interface ToneCardConfig {
   filter?: string;
   /** Dégivrage en cours (TOUG « Etat dégivrage »). */
   defrost?: string;
+  /** Codes de défaut de l'unité extérieure (TOUG uniquement : « Défaut unité extérieure »). */
+  outdoor_fault?: string;
+  /** Protection compresseur active (TOUG uniquement : « Protection compresseur », code brut). */
+  compressor_protection?: string;
   /** Minutes pendant lesquelles last_message reste affiché (10 par défaut, 0 = toujours). */
   message_timeout?: number;
   /** Grilles hebdomadaires des programmes A..D (true par défaut). */
