@@ -9,7 +9,7 @@ Carte Lovelace pour les pompes à chaleur air/air **Aldes T.One® AIR** et **T.O
 Elle affiche les visuels officiels Aldes et les caractéristiques constructeur. Elle pilote :
 
 - le **mode global** (Confort / Éco / Programmes A-B en chauffage, Confort / Boost / Programmes C-D en clim, Arrêt) ;
-- chaque **pièce** : température, humidité, consigne en ±1 °C (le mode chauffage / clim est global, il suit la PAC), commande des **bouches motorisées** (TOUG) ;
+- chaque **pièce** : température, humidité, consigne en ±1 °C (le mode chauffage / clim est global, il suit la PAC), état des **bouches motorisées** (TOUG) ;
 - l'**eau chaude** (AquaAIR) : niveau du ballon, températures haut et bas, mode Arrêt / Marche / Boost, et l'état du **routeur solaire** (TOUG) ;
 - l'**énergie et les coûts** (chauffage, froid, ECS, total), pour le jour, la semaine, le mois, l'année ou depuis la mise en service ;
 - les **programmes** A à D : planning de la semaine heure par heure, modifiable depuis la carte avec la TOUG ;
@@ -21,7 +21,7 @@ Deux passerelles locales sont prises en charge :
 | Passerelle | Mode global | Pièces | Bouches |
 |---|---|---|---|
 | [esphome-aldes-usb-gateway](https://github.com/guix77/esphome-aldes-usb-gateway) (`aldes_usb`) | `select` « Global air mode » | `climate` K1…K6 | non exposées |
-| [TOUG](https://github.com/djtef/toug) | `select.mode_air` | `number.thermostat_k*` + capteurs, ou `climate` template | `binary_sensor` « Commande K* » |
+| [TOUG](https://github.com/djtef/toug) | `select.mode_air` | `number.thermostat_k*` + capteurs, ou `climate` template | `binary_sensor` « Canal K* » ou « Commande K* » |
 
 La carte ne code aucun libellé de mode en dur. Elle lit les `options` du select et reconnaît les libellés anglais (`Heating comfort`, `Cooling program C`…) comme français (`Confort Chauffage`, `Prog C Clim`…). Elle renvoie à l'entité la chaîne exacte que celle-ci a déclarée.
 
@@ -94,10 +94,10 @@ rooms:
   - name: Séjour
     setpoint: number.thermostat_k1a      # consigne envoyée via number.set_value
     temperature: sensor.temperature_piece_principale
-    vents: [binary_sensor.toug_commande_k1a, binary_sensor.toug_commande_k1b]
+    vents: [binary_sensor.canal_k1a, binary_sensor.canal_k1b]
   - name: Chambre
     climate: climate.chambre             # ou un climate template
-    vents: binary_sensor.toug_commande_k2
+    vents: binary_sensor.canal_k2
 ```
 
 ## Options
@@ -123,7 +123,7 @@ rooms:
 | `vacation.departure`, `vacation.return`, `vacation.clear` | Bandeau vacances : dates programmées et bouton d'annulation. |
 | `vacation.departure_input`, `vacation.return_input`, `vacation.program` | Programmation des vacances : la carte écrit les dates saisies dans les deux entités `datetime`, puis appuie sur le bouton `program` s'il est configuré. aldes_usb : `vacation_departure_draft`, `vacation_return_draft` et `program_vacation`, détectés automatiquement. Le départ doit être dans le futur et le retour après le départ. Sans ces entités, le bandeau n'apparaît que si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
-| `rooms[].vents` | TOUG uniquement : `binary_sensor` « Commande K1a »… La TOUG détecte le 12 V qui alimente chaque bouche. Les vérins étant thermiques, une bouche sans tension n'est pas forcément fermée : la carte affiche donc « commandée » ou « sans commande ». 6 bouches au plus, 4 avec le routeur solaire. aldes_usb n'expose pas encore les bouches. |
+| `rooms[].vents` | TOUG uniquement, deux sources possibles. « Canal K1a »… : canaux actifs lus par la télécommande, toutes les bouches (à préférer). « Commande K1a »… : 12 V détecté sur l'alimentation de la bouche, 6 bouches au plus et 4 avec le routeur solaire ; les vérins étant thermiques, une bouche sans tension n'est pas forcément fermée. La carte affiche donc « active » ou « au repos ». aldes_usb n'expose pas encore les bouches. |
 | `dhw_backup_heater`, `dhw_force_60` | Routeur solaire ECS, TOUG uniquement (montage `toug_aquaair_routeur`) : `binary_sensor` « Résistance appoint » (la PAC demande l'appoint, le routeur passe à 100 %) et `switch` « Forçage 60° » (ballon au-delà de 60 °C, sondes simulées). Pastilles « Appoint en cours » et « Solaire > 60 °C » dans la section Eau chaude, en lecture seule : la TOUG pilote le forçage elle-même. Une alerte « Ballon » apparaît dès 78 °C sur une sonde (sécurité thermique KT°1 à 80 °C). |
 | `dhw_setpoint`, `dhw_volume` | AquaAIR (TOUG) : consigne d'eau chaude réglable par ± 1 °C (number « Consigne ECS ») et volume d'eau chaude restant (« Volume restant ECS »). |
 | `tariffs.peak`, `tariffs.off_peak` | Tarifs de l'énergie réglés dans la PAC, affichés sous les coûts (aldes_usb : `peak_energy_tariff`, `off_peak_energy_tariff` ; TOUG : « Tarif HP » et « Tarif HC », ou « Tarif Kwh » seul dans `peak`). |
