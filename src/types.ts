@@ -36,7 +36,8 @@ export interface RoomConfig {
   humidity?: string;
   /** Consigne en entité number (TOUG : number.thermostat_k1a) si pas de climate. */
   setpoint?: string;
-  /** Bouche(s) motorisée(s) de la pièce : binary_sensor on = ouverte (TOUG : canal_k1a). */
+  /** Bouche(s) motorisée(s) de la pièce : binary_sensor on = alimentée en 12 V (TOUG : « Commande K1a »).
+   *  Les vérins sont thermiques : sans tension, la bouche n'est pas forcément fermée. */
   vents?: string | string[];
 }
 
@@ -112,6 +113,10 @@ export interface ToneCardConfig {
   dhw_setpoint?: string;
   /** Volume d'eau chaude restant (TOUG : « Volume restant ECS », en litres). */
   dhw_volume?: string;
+  /** Routeur solaire ECS (TOUG uniquement) : la carte mère demande l'appoint (binary_sensor « Résistance appoint »). */
+  dhw_backup_heater?: string;
+  /** Routeur solaire ECS (TOUG uniquement) : sondes simulées à 60 °C, ballon au-delà de 60 °C (switch « Forçage 60° »). */
+  dhw_force_60?: string;
   energy?: EnergyConfig;
   cost?: EnergyConfig;
   vacation?: VacationConfig;

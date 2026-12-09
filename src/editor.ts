@@ -50,6 +50,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
             entity("dhw_level", "sensor"),
             { type: "grid", name: "", schema: [entity("dhw_temperature_top", "sensor"), entity("dhw_temperature_bottom", "sensor")] },
             { type: "grid", name: "", schema: [entity("dhw_setpoint", "number"), entity("dhw_volume", "sensor")] },
+            { type: "grid", name: "", schema: [entity("dhw_backup_heater", "binary_sensor"), entity("dhw_force_60", "switch")] },
           ],
         },
       ]
@@ -170,6 +171,8 @@ const LABELS: Record<string, string> = {
   edit_action: "Action d'écriture (TOUG : esphome.<nœud>_change_prog)",
   dhw_backup: "Appoint électrique eau chaude",
   dhw_volume: "Volume d'eau chaude restant",
+  dhw_backup_heater: "Routeur solaire : demande d'appoint (TOUG)",
+  dhw_force_60: "Routeur solaire : forçage 60° (TOUG)",
   peak: "Tarif heures pleines (ou tarif unique)",
   off_peak: "Tarif heures creuses",
   faults: "Défauts PAC",

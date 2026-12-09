@@ -17,6 +17,8 @@ const SETPOINT_DEBOUNCE_MS = 900;
 const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
 const MESSAGE_TIMEOUT_MIN = 10;
+/** Alerte ballon : la sécurité thermique KT°1 coupe à 80 °C, la TOUG coupe le routeur avant. */
+const DHW_SAFETY_WARN = 78;
 /** États d'un capteur de défauts qui signifient « aucun défaut ». */
 const NO_FAULT = /^(|aucun|none|ok|0|0+x?0*|unknown)$/i;
 
@@ -114,6 +116,8 @@ export class ToneCard extends LitElement {
       dhw_level: find("sensor", "dhw_level"),
       dhw_temperature_top: find("sensor", "dhw_top_temperature"),
       dhw_temperature_bottom: find("sensor", "dhw_bottom_temperature"),
+      dhw_backup_heater: find("binary_sensor", "resistance_appoint"),
+      dhw_force_60: find("switch", "forcage_60"),
       energy: prune(sum("energy")),
       cost: prune(sum("cost")),
       vacation: prune({
@@ -270,7 +274,7 @@ export class ToneCard extends LitElement {
     const ids = [
       c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.heating_setback,
       ...Object.values(c.programs ?? {}),
-      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume,
+      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
       ...Object.values(c.technical ?? {}),
@@ -914,6 +918,28 @@ export class ToneCard extends LitElement {
     const spMin = Math.ceil(Number(spEntity?.attributes.min ?? 7));
     const spMax = Math.floor(Number(spEntity?.attributes.max ?? 61));
     const spEnabled = isAvailable(spEntity) && Number.isFinite(sp);
+    // Routeur solaire (TOUG) : appoint demandé par la carte mère, sondes simulées au-delà de 60 °C,
+    // et alerte avant la sécurité thermique KT°1 (80 °C, réarmement manuel).
+    const hottest = Math.max(
+      ...[c.dhw_temperature_top, c.dhw_temperature_bottom].map((id) => Number(this._st(id)?.state)).filter(Number.isFinite),
+    );
+    const status = [
+      hottest >= DHW_SAFETY_WARN
+        ? html`<span class="chip alert" title=${t("dhw_safety_hint")} @click=${() => this._moreInfo(c.dhw_temperature_top)}>
+            <ha-icon icon="mdi:thermometer-alert"></ha-icon>${t("dhw_safety")} ${Math.round(hottest)}°
+          </span>`
+        : undefined,
+      this._st(c.dhw_backup_heater)?.state === "on"
+        ? html`<span class="chip heat" title=${t("dhw_backup_heater_hint")} @click=${() => this._moreInfo(c.dhw_backup_heater)}>
+            <ha-icon icon="mdi:heating-coil"></ha-icon>${t("dhw_backup_heater")}
+          </span>`
+        : undefined,
+      this._st(c.dhw_force_60)?.state === "on"
+        ? html`<span class="chip dhw" title=${t("dhw_force_60_hint")} @click=${() => this._moreInfo(c.dhw_force_60)}>
+            <ha-icon icon="mdi:solar-power-variant"></ha-icon>${t("dhw_force_60")}
+          </span>`
+        : undefined,
+    ].filter(Boolean);
     return html`
       <div class="section">
         <div class="section-title"><ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw")}</div>
@@ -929,6 +955,7 @@ export class ToneCard extends LitElement {
                   ${bottom ? html`<span>${t("bottom")} <b>${bottom}</b></span>` : nothing}
                 </div>`
               : nothing}
+            ${status.length ? html`<div class="chips">${status}</div>` : nothing}
             ${volume || spEntity
               ? html`<div class="dhw-temps">
                   ${volume ? html`<span @click=${() => this._moreInfo(c.dhw_volume)}>${t("dhw_volume")} <b>${volume}</b></span>` : nothing}
