@@ -36,8 +36,9 @@ export interface RoomConfig {
   humidity?: string;
   /** Consigne en entité number (TOUG : number.thermostat_k1a) si pas de climate. */
   setpoint?: string;
-  /** Bouche(s) motorisée(s) de la pièce : binary_sensor on = alimentée en 12 V (TOUG : « Commande K1a »).
-   *  Les vérins sont thermiques : sans tension, la bouche n'est pas forcément fermée. */
+  /** Bouche(s) motorisée(s) de la pièce : binary_sensor on = active. TOUG : « Canal K1a » (canal actif lu par
+   *  la télécommande) ou « Commande K1a » (12 V détecté sur la bouche ; vérin thermique, donc sans tension
+   *  la bouche n'est pas forcément fermée). */
   vents?: string | string[];
 }
 
