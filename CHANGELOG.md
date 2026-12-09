@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.12.0...v0.13.0) (2026-12-09)
+
+
+### Features
+
+* show the TOUG solar router state in the hot water section ([#39](https://github.com/Aarklendoia/ha-tone-card/issues/39)) ([b32220a](https://github.com/Aarklendoia/ha-tone-card/commit/b32220aeb5dd86bee16a90f6ed94ce50a882a5a2))
+* show TOUG outdoor unit faults, compressor protection and more technical readings ([#42](https://github.com/Aarklendoia/ha-tone-card/issues/42)) ([f99f88f](https://github.com/Aarklendoia/ha-tone-card/commit/f99f88ff0238d57b9bbc094d23a0a01800f97a21))
+
+
+### Bug Fixes
+
+* document both TOUG vent sources and call vents active or idle ([#41](https://github.com/Aarklendoia/ha-tone-card/issues/41)) ([0645c13](https://github.com/Aarklendoia/ha-tone-card/commit/0645c13d6c3c1d12f306d90f155122cb12f1cc35))
+
 ## [0.12.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.11.0...v0.12.0) (2026-12-08)
 
 
