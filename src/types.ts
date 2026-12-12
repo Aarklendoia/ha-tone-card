@@ -81,6 +81,9 @@ export interface TechnicalConfig {
   target_static_pressure?: string;
   /** Temps cumulé de marche du compresseur (TOUG : « Temps cumul compresseur ON »). */
   compressor_runtime?: string;
+  /** Boutons du suivi technique (aldes_usb : « Report: Switch to technical monitoring (0x24) » / « … normal monitoring (0x21) »). */
+  monitoring_start?: string;
+  monitoring_stop?: string;
   /** État du circuit frigo (TOUG, texte) : une alerte apparaît en « Position Sécurité ». */
   refrigerant_state?: string;
 }

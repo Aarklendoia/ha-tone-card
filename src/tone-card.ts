@@ -9,6 +9,7 @@ import { styles } from "./styles";
 import { fetchPower, sparkline, type Point } from "./power-graph";
 import { ENERGY_PERIODS, fetchPeriodChanges, type EnergyPeriod } from "./energy";
 import { gatewayMessage } from "./gateway-messages";
+import { fetchLastValues, type LastValue } from "./technical-history";
 import { dayRanges, parseSchedule, toDataset, type WeekGrid } from "./schedule";
 import "./editor";
 
@@ -17,6 +18,12 @@ const SETPOINT_DEBOUNCE_MS = 900;
 const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
 const MESSAGE_TIMEOUT_MIN = 10;
+/** Délai d'observation d'une demande de rapport par aldes_usb. */
+const REPORT_WAIT_MS = 180_000;
+/** Profondeur de l'historique relu pour le dernier relevé technique. */
+const TECH_HISTORY_DAYS = 30;
+/** Clés de TechnicalConfig qui sont des boutons, pas des mesures. */
+const TECH_BUTTONS = new Set(["monitoring_start", "monitoring_stop"]);
 /** Alerte ballon : la sécurité thermique KT°1 coupe à 80 °C, la TOUG coupe le routeur avant. */
 const DHW_SAFETY_WARN = 78;
 /** États d'un capteur de défauts qui signifient « aucun défaut ». */
@@ -35,6 +42,12 @@ const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
 };
 
 const isAvailable = (e?: HassEntity) => !!e && e.state !== "unavailable" && e.state !== "unknown";
+/**
+ * Entité fournie par la passerelle, même sans valeur pour l'instant (« unknown »).
+ * Une entité du paquet développeur retirée du firmware reste dans Home Assistant en « unavailable » :
+ * elle ne compte pas, et les sections qui en dépendent (programmes, technique) disparaissent.
+ */
+const isPresent = (e?: HassEntity) => !!e && e.state !== "unavailable";
 const asArray = <T>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 
 @customElement("tone-card")
@@ -60,6 +73,13 @@ export class ToneCard extends LitElement {
   @state() private _progSent: Record<string, { week: WeekGrid; text: string; at: number }> = {};
   /** Heure du dernier appui sur « Relire les programmes » (rapport 0x23 demandé). */
   @state() private _refreshAt = 0;
+  /** Suivi technique : demande en cours (heure) et confirmation affichée avant de le lancer. */
+  @state() private _monitorAt = 0;
+  @state() private _monitorAsk = false;
+  /** Dernier relevé technique lu dans l'historique, quand les mesures ne sont plus publiées. */
+  @state() private _techLast?: Record<string, LastValue>;
+  private _techLastFor?: string;
+  private _techLastAt = 0;
   @state() private _vacForm?: { dep: string; ret: string; error?: string; busy?: boolean };
 
   static styles = styles;
@@ -155,6 +175,10 @@ export class ToneCard extends LitElement {
         valve_12_actual_angle: find("sensor", "three_way_valve_1_2_actual_angle"),
         valve_14_target_angle: find("sensor", "three_way_valve_1_4_target_angle"),
         valve_14_actual_angle: find("sensor", "three_way_valve_1_4_actual_angle"),
+        monitoring_start:
+          find("button", "report_switch_to_technical_monitoring_0x24") ?? find("button", "report_switch_to_technical_monitoring"),
+        monitoring_stop:
+          find("button", "report_switch_to_normal_monitoring_0x21") ?? find("button", "report_switch_to_normal_monitoring"),
       }),
       programs: prune({
         a: find("sensor", "program_a_schedule"),
@@ -194,7 +218,7 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt") || changed.has("_monitorAt") || changed.has("_monitorAsk") || changed.has("_techLast")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
@@ -203,6 +227,45 @@ export class ToneCard extends LitElement {
   protected updated(): void {
     this._loadPower();
     this._loadEnergy();
+    this._loadTechLast();
+  }
+
+  /** Ids des mesures techniques présentes (sans les boutons du suivi ni les entités disparues du firmware). */
+  private _techIds(): string[] {
+    return Object.entries(this._config?.technical ?? {})
+      .filter(([k, v]) => v && !TECH_BUTTONS.has(k) && isPresent(this._st(v)))
+      .map(([, v]) => v as string);
+  }
+
+  /** Vrai si au moins une mesure technique est publiée en ce moment (aldes_usb : suivi technique actif). */
+  private _techLive(): boolean {
+    return this._techIds().some((id) => {
+      const e = this._st(id);
+      return isAvailable(e) && !Number.isNaN(Number(e!.state));
+    });
+  }
+
+  /** Hors suivi technique, relit dans l'historique la dernière valeur de chaque mesure. */
+  private _loadTechLast(): void {
+    const c = this._config;
+    const ids = this._techIds();
+    if (c?.show_technical === false || !ids.length || !this.hass?.callWS || this._techLive()) {
+      this._techLastFor = undefined;
+      if (this._techLast) this._techLast = undefined;
+      return;
+    }
+    const key = ids.join(",");
+    const now = Date.now();
+    if (key === this._techLastFor && now - this._techLastAt < POWER_REFRESH_MS) return;
+    this._techLastFor = key;
+    this._techLastAt = now;
+    fetchLastValues(this.hass, ids, TECH_HISTORY_DAYS)
+      .then((r) => {
+        if (this._techLastFor === key) this._techLast = r;
+      })
+      .catch(() => {
+        if (this._techLastFor === key) this._techLast = {};
+      });
   }
 
   private get _period(): EnergyPeriod {
@@ -556,19 +619,22 @@ export class ToneCard extends LitElement {
     const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
     const air = this._currentAir();
     const active = air?.flavor === "program" ? air.program?.toLowerCase() : undefined;
-    const wanted = (["a", "b", "c", "d"] as const).filter((k) => c.programs?.[k] && !(c.variant === "heating" && (k === "c" || k === "d")));
+    const wanted = (["a", "b", "c", "d"] as const).filter(
+      (k) => isPresent(this._st(c.programs?.[k])) && !(c.variant === "heating" && (k === "c" || k === "d")),
+    );
     const keys = wanted.filter((k) => isAvailable(this._st(c.programs?.[k])));
     if (!wanted.length) return nothing;
     // aldes_usb garde les plannings en RAM : ils repartent « inconnus » à chaque redémarrage de la passerelle
     // (mise à jour comprise) et ne reviennent qu'à la demande du rapport 0x23. On le dit au lieu de masquer la section.
     const refresh = c.programs?.refresh;
-    const refreshing = !!refresh && this._st(refresh) !== undefined && Date.now() - this._refreshAt < 180_000;
+    const canRefresh = !!refresh && isPresent(this._st(refresh));
+    const refreshing = canRefresh && Date.now() - this._refreshAt < REPORT_WAIT_MS;
     if (!keys.length) {
       return html`<details class="programs-details">
         <summary><ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("programs")}
           <span class="program-now">${t("programs_unknown_short")}</span></summary>
-        <div class="tech-empty">${refresh && this._st(refresh) ? t("programs_unknown") : t("programs_unknown_no_button")}</div>
-        ${refresh && this._st(refresh)
+        <div class="tech-empty">${canRefresh ? t("programs_unknown") : t("programs_unknown_no_button")}</div>
+        ${canRefresh
           ? html`<div class="programs-refresh">
               <button class="seg" ?disabled=${refreshing} @click=${() => this._refreshPrograms(refresh)}>
                 <ha-icon icon="mdi:refresh"></ha-icon>${refreshing ? t("programs_refreshing") : t("programs_refresh")}
@@ -660,12 +726,51 @@ export class ToneCard extends LitElement {
     </details>`;
   }
 
+  /** Boutons du suivi technique (aldes_usb, rapport 0x24) : le lancer après confirmation, ou l'arrêter. */
+  private _renderMonitoring(live: boolean) {
+    const tech = this._config!.technical!;
+    const t = this._t;
+    const start = isPresent(this._st(tech.monitoring_start)) ? tech.monitoring_start : undefined;
+    const stop = isPresent(this._st(tech.monitoring_stop)) ? tech.monitoring_stop : undefined;
+    if (!start && !stop) return nothing;
+    const waiting = Date.now() - this._monitorAt < REPORT_WAIT_MS;
+    const press = (id: string) => {
+      this._monitorAsk = false;
+      this._monitorAt = Date.now();
+      this._call("button", "press", id).catch(() => (this._monitorAt = 0));
+      setTimeout(() => this.requestUpdate(), REPORT_WAIT_MS);
+    };
+    if (live) {
+      return stop
+        ? html`<div class="tech-monitor">
+            <span class="hint">${t("monitoring_on")}</span>
+            <button class="seg" ?disabled=${waiting} @click=${() => press(stop)}>
+              <ha-icon icon="mdi:stop"></ha-icon>${waiting ? t("monitoring_requested") : t("monitoring_stop")}
+            </button>
+          </div>`
+        : nothing;
+    }
+    if (!start) return nothing;
+    if (this._monitorAsk) {
+      return html`<div class="tech-monitor">
+        <span class="hint">${t("monitoring_warning")}</span>
+        <button class="seg" @click=${() => (this._monitorAsk = false)}>${t("close")}</button>
+        <button class="seg primary" @click=${() => press(start)}><ha-icon icon="mdi:play"></ha-icon>${t("monitoring_start")}</button>
+      </div>`;
+    }
+    return html`<div class="tech-monitor">
+      <button class="seg" ?disabled=${waiting} @click=${() => (this._monitorAsk = true)}>
+        <ha-icon icon="mdi:play"></ha-icon>${waiting ? t("monitoring_requested") : t("monitoring_start")}
+      </button>
+    </div>`;
+  }
+
   private _refreshPrograms(id: string): void {
     this._refreshAt = Date.now();
     this._call("button", "press", id).catch(() => (this._refreshAt = 0));
     this.requestUpdate();
     // Réaffiche le bouton une fois le délai d'observation de la passerelle (180 s) écoulé.
-    setTimeout(() => this.requestUpdate(), 180_000);
+    setTimeout(() => this.requestUpdate(), REPORT_WAIT_MS);
   }
 
   /** Case (jour, heure) sous le pointeur, dans la grille 24 × 7 en cours d'édition. */
@@ -1166,14 +1271,18 @@ export class ToneCard extends LitElement {
     const t = this._t;
     const tech = c.technical!;
     const lang = this.hass?.locale?.language;
+    const live = this._techLive();
+    // Hors suivi : dernier relevé de l'historique, affiché grisé avec son heure.
+    const last = live ? undefined : this._techLast;
     const num = (id?: string) => {
       const e = this._st(id);
-      return isAvailable(e) && !Number.isNaN(Number(e!.state)) ? Number(e!.state) : undefined;
+      if (isAvailable(e) && !Number.isNaN(Number(e!.state))) return Number(e!.state);
+      return id ? last?.[id]?.v : undefined;
     };
     const fmt = (n: number, d = 0) => n.toLocaleString(lang, { maximumFractionDigits: d });
     const unit = (id?: string, fallback = "") => this._st(id)?.attributes.unit_of_measurement ?? fallback;
-    const configured = Object.values(tech).filter(Boolean);
-    if (!configured.length) return nothing;
+    if (!this._techIds().length) return nothing;
+    const lastAt = Math.max(0, ...Object.values(last ?? {}).map((l) => l.t));
 
     const freq = num(tech.compressor_frequency);
     const target = num(tech.compressor_target_frequency);
@@ -1237,16 +1346,22 @@ export class ToneCard extends LitElement {
       tiles.push({ icon: "mdi:pipe-valve", label: t("refrigerant_state"), value: refrigerant!.state, id: tech.refrigerant_state! });
     }
 
-    const running = freq !== undefined && freq > 0;
+    const running = live && freq !== undefined && freq > 0;
+    const when = lastAt
+      ? new Date(lastAt).toLocaleString(lang, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      : "";
     return html`<details class="tech-details">
       <summary>
         <ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("technical")}
-        ${freq !== undefined
+        ${live && freq !== undefined
           ? html`<span class="tech-now ${running ? "on" : ""}">${running ? `${t("compressor")} ${fmt(freq)} ${unit(tech.compressor_frequency, "Hz")}` : t("compressor_stopped")}</span>`
-          : nothing}
+          : !live && tiles.length && when
+            ? html`<span class="tech-now">${t("tech_last")} ${when}</span>`
+            : nothing}
       </summary>
+      ${this._renderMonitoring(live)}
       ${tiles.length
-        ? html`<div class="energy tech">
+        ? html`<div class="energy tech ${live ? "" : "stale"}">
             ${tiles.map(
               (i) => html`<div class="stat" @click=${() => this._moreInfo(i.id)}>
                 <div class="label"><ha-icon .icon=${i.icon}></ha-icon>${i.label}</div>

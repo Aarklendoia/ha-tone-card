@@ -53,6 +53,8 @@ const states = Object.fromEntries([
   s("sensor.aldes_compressor_outlet_temperature", 71.5, { unit_of_measurement: "°C" }),
   s("sensor.aldes_gas_line_th3_temperature", 18.2, { unit_of_measurement: "°C" }),
   s("sensor.aldes_outdoor_exchanger_thor1_temperature", -1.4, { unit_of_measurement: "°C" }),
+  s("button.aldes_report_switch_to_technical_monitoring_0x24", "unknown", {}),
+  s("button.aldes_report_switch_to_normal_monitoring_0x21", "unknown", {}),
   s("sensor.aldes_hp_temperature", 48.6, { unit_of_measurement: "°C" }),
   s("sensor.aldes_three_way_valve_1_2_actual_angle", 88, { unit_of_measurement: "°" }),
   s("sensor.aldes_three_way_valve_1_2_target_angle", 90, { unit_of_measurement: "°" }),
@@ -176,7 +178,7 @@ const CONFIGS = [
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
     vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation", departure_input: "datetime.aldes_vacation_departure_draft", return_input: "datetime.aldes_vacation_return_draft", program: "button.aldes_program_vacation" },
     tariffs: { peak: "sensor.aldes_peak_energy_tariff", off_peak: "sensor.aldes_off_peak_energy_tariff" },
-    technical: { compressor_frequency: "sensor.aldes_compressor_frequency", compressor_target_frequency: "sensor.aldes_compressor_target_frequency", compressor_outlet_temperature: "sensor.aldes_compressor_outlet_temperature", gas_temperature: "sensor.aldes_gas_line_th3_temperature", outside_exchanger_temperature: "sensor.aldes_outdoor_exchanger_thor1_temperature", hp_temperature: "sensor.aldes_hp_temperature", valve_12_actual_angle: "sensor.aldes_three_way_valve_1_2_actual_angle", valve_12_target_angle: "sensor.aldes_three_way_valve_1_2_target_angle", valve_14_actual_angle: "sensor.aldes_three_way_valve_1_4_actual_angle", valve_14_target_angle: "sensor.aldes_three_way_valve_1_4_target_angle", indoor_fan_speed: "sensor.aldes_indoor_fan_speed" },
+    technical: { compressor_frequency: "sensor.aldes_compressor_frequency", compressor_target_frequency: "sensor.aldes_compressor_target_frequency", compressor_outlet_temperature: "sensor.aldes_compressor_outlet_temperature", gas_temperature: "sensor.aldes_gas_line_th3_temperature", outside_exchanger_temperature: "sensor.aldes_outdoor_exchanger_thor1_temperature", hp_temperature: "sensor.aldes_hp_temperature", monitoring_start: "button.aldes_report_switch_to_technical_monitoring_0x24", monitoring_stop: "button.aldes_report_switch_to_normal_monitoring_0x21", valve_12_actual_angle: "sensor.aldes_three_way_valve_1_2_actual_angle", valve_12_target_angle: "sensor.aldes_three_way_valve_1_2_target_angle", valve_14_actual_angle: "sensor.aldes_three_way_valve_1_4_actual_angle", valve_14_target_angle: "sensor.aldes_three_way_valve_1_4_target_angle", indoor_fan_speed: "sensor.aldes_indoor_fan_speed" },
     programs: { a: "sensor.aldes_program_a_schedule", b: "sensor.aldes_program_b_schedule", c: "sensor.aldes_program_c_schedule", d: "sensor.aldes_program_d_schedule" },
     rooms: [
       { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },
