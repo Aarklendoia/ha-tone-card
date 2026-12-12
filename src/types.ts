@@ -61,11 +61,19 @@ export interface TechnicalConfig {
   gas_temperature?: string;
   outside_exchanger_temperature?: string;
   indoor_fan_speed?: string;
-  /** TOUG uniquement (capteurs de la télécommande). */
+  /** Sondes Th4 à Th6 et pression HP (TOUG ; aldes_usb ≥ 0.4.3, paquet développeur). */
   dhw_liquid_temperature?: string;
   exchanger_bend_temperature?: string;
   exchanger_capillary_temperature?: string;
   dhw_exchanger_pressure?: string;
+  /** Température HP (aldes_usb ≥ 0.4.3 AquaAIR : « HP temperature »). */
+  hp_temperature?: string;
+  /** Vannes trois voies du circuit frigo, angles visé et réel (aldes_usb ≥ 0.5.0 AquaAIR). */
+  valve_12_target_angle?: string;
+  valve_12_actual_angle?: string;
+  valve_14_target_angle?: string;
+  valve_14_actual_angle?: string;
+  /** TOUG uniquement (capteurs de la télécommande). */
   expansion_valve_position?: string;
   outdoor_fan_level?: string;
   target_airflow?: string;
@@ -111,6 +119,9 @@ export interface ToneCardConfig {
     b?: string;
     c?: string;
     d?: string;
+    /** Bouton qui redemande les plannings à la PAC (aldes_usb : « Report: Weekly schedules (0x23) »).
+     *  Les plannings sont inconnus après chaque redémarrage de la passerelle (mise à jour comprise). */
+    refresh?: string;
     /** Action qui écrit un programme, appelée avec { prog: "A", dataset } (TOUG : esphome.<nœud>_change_prog). */
     edit_action?: string;
   };

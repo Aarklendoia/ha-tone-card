@@ -58,6 +58,8 @@ export class ToneCard extends LitElement {
   @state() private _progEdit?: { key: string; week: WeekGrid; paint?: boolean; busy?: boolean; error?: string };
   /** Programmes envoyés, affichés tels quels tant que le capteur n'a pas changé (60 s au plus). */
   @state() private _progSent: Record<string, { week: WeekGrid; text: string; at: number }> = {};
+  /** Heure du dernier appui sur « Relire les programmes » (rapport 0x23 demandé). */
+  @state() private _refreshAt = 0;
   @state() private _vacForm?: { dep: string; ret: string; error?: string; busy?: boolean };
 
   static styles = styles;
@@ -135,19 +137,31 @@ export class ToneCard extends LitElement {
         peak: find("sensor", "peak_energy_tariff"),
         off_peak: find("sensor", "off_peak_energy_tariff"),
       }),
+      // Noms des sondes depuis aldes_usb 0.4.3 ; les anciens restent reconnus.
       technical: prune({
         compressor_frequency: find("sensor", "compressor_frequency"),
         compressor_target_frequency: find("sensor", "compressor_target_frequency"),
         compressor_outlet_temperature: find("sensor", "compressor_outlet_temperature"),
-        gas_temperature: find("sensor", "gas_temperature"),
-        outside_exchanger_temperature: find("sensor", "outside_exchanger_temperature"),
+        gas_temperature: find("sensor", "gas_line_th3_temperature") ?? find("sensor", "gas_temperature"),
+        outside_exchanger_temperature:
+          find("sensor", "outdoor_exchanger_thor1_temperature") ?? find("sensor", "outside_exchanger_temperature"),
         indoor_fan_speed: find("sensor", "indoor_fan_speed"),
+        exchanger_bend_temperature: find("sensor", "air_coil_th5_temperature"),
+        exchanger_capillary_temperature: find("sensor", "air_coil_th6_temperature"),
+        dhw_liquid_temperature: find("sensor", "dhw_liquid_line_th4_temperature"),
+        hp_temperature: find("sensor", "hp_temperature"),
+        dhw_exchanger_pressure: find("sensor", "dhw_exchanger_pressure"),
+        valve_12_target_angle: find("sensor", "three_way_valve_1_2_target_angle"),
+        valve_12_actual_angle: find("sensor", "three_way_valve_1_2_actual_angle"),
+        valve_14_target_angle: find("sensor", "three_way_valve_1_4_target_angle"),
+        valve_14_actual_angle: find("sensor", "three_way_valve_1_4_actual_angle"),
       }),
       programs: prune({
         a: find("sensor", "program_a_schedule"),
         b: find("sensor", "program_b_schedule"),
         c: find("sensor", "program_c_schedule"),
         d: find("sensor", "program_d_schedule"),
+        refresh: find("button", "report_weekly_schedules_0x23") ?? find("button", "report_weekly_schedules"),
         // TOUG : action ESPHome change_prog du nœud, quand Home Assistant la connaît.
         edit_action: Object.keys(hass.services?.esphome ?? {})
           .filter((s) => s.endsWith("_change_prog"))
@@ -180,7 +194,7 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
@@ -542,10 +556,27 @@ export class ToneCard extends LitElement {
     const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
     const air = this._currentAir();
     const active = air?.flavor === "program" ? air.program?.toLowerCase() : undefined;
-    const keys = (["a", "b", "c", "d"] as const).filter(
-      (k) => isAvailable(this._st(c.programs?.[k])) && !(c.variant === "heating" && (k === "c" || k === "d")),
-    );
-    if (!keys.length) return nothing;
+    const wanted = (["a", "b", "c", "d"] as const).filter((k) => c.programs?.[k] && !(c.variant === "heating" && (k === "c" || k === "d")));
+    const keys = wanted.filter((k) => isAvailable(this._st(c.programs?.[k])));
+    if (!wanted.length) return nothing;
+    // aldes_usb garde les plannings en RAM : ils repartent « inconnus » à chaque redémarrage de la passerelle
+    // (mise à jour comprise) et ne reviennent qu'à la demande du rapport 0x23. On le dit au lieu de masquer la section.
+    const refresh = c.programs?.refresh;
+    const refreshing = !!refresh && this._st(refresh) !== undefined && Date.now() - this._refreshAt < 180_000;
+    if (!keys.length) {
+      return html`<details class="programs-details">
+        <summary><ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("programs")}
+          <span class="program-now">${t("programs_unknown_short")}</span></summary>
+        <div class="tech-empty">${refresh && this._st(refresh) ? t("programs_unknown") : t("programs_unknown_no_button")}</div>
+        ${refresh && this._st(refresh)
+          ? html`<div class="programs-refresh">
+              <button class="seg" ?disabled=${refreshing} @click=${() => this._refreshPrograms(refresh)}>
+                <ha-icon icon="mdi:refresh"></ha-icon>${refreshing ? t("programs_refreshing") : t("programs_refresh")}
+              </button>
+            </div>`
+          : nothing}
+      </details>`;
+    }
 
     const editAction = c.programs?.edit_action;
     const block = (k: (typeof keys)[number]) => {
@@ -627,6 +658,14 @@ export class ToneCard extends LitElement {
       </summary>
       <div class="programs">${keys.map(block)}</div>
     </details>`;
+  }
+
+  private _refreshPrograms(id: string): void {
+    this._refreshAt = Date.now();
+    this._call("button", "press", id).catch(() => (this._refreshAt = 0));
+    this.requestUpdate();
+    // Réaffiche le bouton une fois le délai d'observation de la passerelle (180 s) écoulé.
+    setTimeout(() => this.requestUpdate(), 180_000);
   }
 
   /** Case (jour, heure) sous le pointeur, dans la grille 24 × 7 en cours d'édition. */
@@ -848,6 +887,8 @@ export class ToneCard extends LitElement {
     const tempNum = room.temperature
       ? Number(this._st(room.temperature)?.state)
       : Number(climate?.attributes.current_temperature);
+    // aldes_usb ≥ 0.5.1 mesure au dixième : on l'affiche dès qu'une pièce de la carte n'est plus en degrés entiers.
+    const tenths = this._roomTenths();
     const humidity = this._fmt(room.humidity, 0);
 
     // Consigne : climate en priorité, sinon number (TOUG).
@@ -870,7 +911,7 @@ export class ToneCard extends LitElement {
           <span class="room-name">${name}</span>
         </div>
         <div class="room-temp">
-          <span class="big">${Number.isFinite(tempNum) ? `${Math.round(tempNum)}°` : "—"}</span>
+          <span class="big">${Number.isFinite(tempNum) ? `${tempNum.toLocaleString(this.hass?.locale?.language, { minimumFractionDigits: tenths ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 })}°` : "—"}</span>
           ${humidity ? html`<span class="hum"><ha-icon icon="mdi:water-percent" style="--mdc-icon-size:14px"></ha-icon>${humidity}</span>` : nothing}
         </div>
         ${spId
@@ -1110,6 +1151,16 @@ export class ToneCard extends LitElement {
     </div>`;
   }
 
+  /** Vrai si une température de pièce a une décimale : toutes les pièces passent alors au dixième, pour rester alignées. */
+  private _roomTenths(): boolean {
+    return (this._config?.rooms ?? []).some((r) => {
+      const n = r.temperature
+        ? Number(this._st(r.temperature)?.state)
+        : Number(this._st(r.climate)?.attributes.current_temperature);
+      return Number.isFinite(n) && Math.round(n * 10) % 10 !== 0;
+    });
+  }
+
   private _renderTechnical() {
     const c = this._config!;
     const t = this._t;
@@ -1148,7 +1199,28 @@ export class ToneCard extends LitElement {
     add("dhw_liquid_temperature", "mdi:thermometer-water", t("dhw_liquid_temperature"), 1);
     add("exchanger_bend_temperature", "mdi:thermometer-lines", t("exchanger_bend_temperature"), 1);
     add("exchanger_capillary_temperature", "mdi:thermometer-lines", t("exchanger_capillary_temperature"), 1);
+    add("hp_temperature", "mdi:thermometer-high", t("hp_temperature"), 1);
     add("dhw_exchanger_pressure", "mdi:gauge", t("dhw_exchanger_pressure"), 2);
+    // Vannes trois voies (AquaAIR) : angle réel / angle visé, comme la fréquence du compresseur.
+    for (const [v, actualKey, targetKey] of [
+      ["valve_12", "valve_12_actual_angle", "valve_12_target_angle"],
+      ["valve_14", "valve_14_actual_angle", "valve_14_target_angle"],
+    ] as const) {
+      const actual = num(tech[actualKey]);
+      const goal = num(tech[targetKey]);
+      if (actual === undefined && goal === undefined) continue;
+      const deg = unit(tech[actualKey] || tech[targetKey], "°");
+      const sep = deg === "°" ? "" : " ";
+      tiles.push({
+        icon: "mdi:pipe-valve",
+        label: t(v),
+        value:
+          actual !== undefined && goal !== undefined
+            ? `${fmt(actual)}${sep}${deg} / ${fmt(goal)}${sep}${deg}`
+            : `${fmt((actual ?? goal)!)}${sep}${deg}`,
+        id: (actual !== undefined ? tech[actualKey] : tech[targetKey])!,
+      });
+    }
     add("expansion_valve_position", "mdi:valve", t("expansion_valve_position"), 0);
     add("outdoor_fan_level", "mdi:fan", t("outdoor_fan_level"), 0);
     add("target_airflow", "mdi:weather-windy", t("target_airflow"), 0);
