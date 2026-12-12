@@ -187,6 +187,7 @@ export const styles = css`
   /* --- Programmes ------------------------------------------------ */
   details.programs-details { border-top: none; padding-top: 0; }
   details.programs-details .programs { margin-top: 8px; }
+  .programs-refresh { margin-top: 8px; display: flex; }
   .program-now {
     text-transform: none;
     letter-spacing: normal;
