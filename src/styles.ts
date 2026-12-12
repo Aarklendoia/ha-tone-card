@@ -459,6 +459,9 @@ export const styles = css`
   .energy.tech { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .tech-now { text-transform: none; letter-spacing: normal; font-size: 1.1em; font-weight: 500; }
   .tech-now.on { color: var(--tone-brand); }
+  .tech-monitor { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tech-monitor .hint { flex: 1 1 100%; font-size: 0.8em; color: var(--secondary-text-color); }
+  .energy.tech.stale .value { color: var(--secondary-text-color); }
   .tech-empty { margin-top: 8px; font-size: 0.85em; color: var(--secondary-text-color); font-style: italic; }
   .energy-title { flex-wrap: wrap; }
   .periods {

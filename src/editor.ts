@@ -132,6 +132,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
           "refrigerant_state",
         ].map((k) => entity(k, "sensor")),
       },
+      { type: "grid", name: "", schema: [entity("monitoring_start", "button"), entity("monitoring_stop", "button")] },
     ],
   },
   {
@@ -247,6 +248,8 @@ const LABELS: Record<string, string> = {
   target_static_pressure: "Pression statique cible (TOUG)",
   compressor_runtime: "Temps de marche compresseur (TOUG)",
   refrigerant_state: "État du circuit frigo (TOUG)",
+  monitoring_start: "Bouton début du suivi technique (aldes_usb, 0x24)",
+  monitoring_stop: "Bouton fin du suivi technique (aldes_usb, 0x21)",
   outdoor_fault: "Défaut unité extérieure (TOUG)",
   compressor_protection: "Protection compresseur (TOUG)",
   icon: "Icône",
