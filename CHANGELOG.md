@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.13.0...v0.14.0) (2026-12-12)
+
+
+### Features
+
+* start technical monitoring from the card and keep the last readings ([#45](https://github.com/Aarklendoia/ha-tone-card/issues/45)) ([f562e43](https://github.com/Aarklendoia/ha-tone-card/commit/f562e434f95a196871d115903fc690e3b172b9ac))
+* support aldes_usb 0.5.x readings and re-read lost programs ([#43](https://github.com/Aarklendoia/ha-tone-card/issues/43)) ([10e7f2b](https://github.com/Aarklendoia/ha-tone-card/commit/10e7f2b0fa7dd89edb51d3ca48fecf769d930d47))
+
 ## [0.13.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.12.0...v0.13.0) (2026-12-09)
 
 
