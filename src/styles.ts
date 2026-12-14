@@ -386,6 +386,12 @@ export const styles = css`
     background: linear-gradient(0deg, color-mix(in srgb, var(--tone-dhw) 55%, #4fa3ff), var(--tone-dhw));
     transition: height 0.6s ease;
   }
+  .tank .tick {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid color-mix(in srgb, var(--card-background-color, #fff) 70%, transparent);
+  }
   .tank .pct {
     position: absolute;
     inset: 0;

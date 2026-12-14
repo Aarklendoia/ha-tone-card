@@ -84,6 +84,11 @@ export interface TechnicalConfig {
   /** Boutons du suivi technique (aldes_usb : « Report: Switch to technical monitoring (0x24) » / « … normal monitoring (0x21) »). */
   monitoring_start?: string;
   monitoring_stop?: string;
+  /**
+   * Rapport que lit la passerelle (aldes_usb : sensor « Active report », 0x21, 0x24… ou none).
+   * Depuis aldes_usb 0.5.2, les mesures gardent leur dernière valeur hors suivi : c'est lui qui dit si elles sont en direct.
+   */
+  active_report?: string;
   /** État du circuit frigo (TOUG, texte) : une alerte apparaît en « Position Sécurité ». */
   refrigerant_state?: string;
 }
@@ -135,6 +140,7 @@ export interface ToneCardConfig {
   data_available?: string;
   gateway_status?: string;
   dhw_mode?: string;
+  /** Jauge ECS : pourcentage, ou niveau 1 à 5 (unité « /5 », aldes_usb ≥ 0.5.2). */
   dhw_level?: string;
   dhw_temperature_top?: string;
   dhw_temperature_bottom?: string;

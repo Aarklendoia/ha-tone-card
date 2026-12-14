@@ -9,7 +9,7 @@ import { styles } from "./styles";
 import { fetchPower, sparkline, type Point } from "./power-graph";
 import { ENERGY_PERIODS, fetchPeriodChanges, type EnergyPeriod } from "./energy";
 import { gatewayMessage } from "./gateway-messages";
-import { fetchLastValues, type LastValue } from "./technical-history";
+import { fetchLastValues, type LastReadings } from "./technical-history";
 import { dayRanges, parseSchedule, toDataset, type WeekGrid } from "./schedule";
 import "./editor";
 
@@ -22,8 +22,10 @@ const MESSAGE_TIMEOUT_MIN = 10;
 const REPORT_WAIT_MS = 180_000;
 /** Profondeur de l'historique relu pour le dernier relevé technique. */
 const TECH_HISTORY_DAYS = 30;
-/** Clés de TechnicalConfig qui sont des boutons, pas des mesures. */
-const TECH_BUTTONS = new Set(["monitoring_start", "monitoring_stop"]);
+/** Clés de TechnicalConfig qui ne sont pas des mesures : boutons du suivi et rapport en cours. */
+const TECH_CONTROLS = new Set(["monitoring_start", "monitoring_stop", "active_report"]);
+/** Rapport du suivi technique d'aldes_usb. */
+const TECH_REPORT = "0x24";
 /** Alerte ballon : la sécurité thermique KT°1 coupe à 80 °C, la TOUG coupe le routeur avant. */
 const DHW_SAFETY_WARN = 78;
 /** États d'un capteur de défauts qui signifient « aucun défaut ». */
@@ -77,7 +79,7 @@ export class ToneCard extends LitElement {
   @state() private _monitorAt = 0;
   @state() private _monitorAsk = false;
   /** Dernier relevé technique lu dans l'historique, quand les mesures ne sont plus publiées. */
-  @state() private _techLast?: Record<string, LastValue>;
+  @state() private _techLast?: LastReadings;
   private _techLastFor?: string;
   private _techLastAt = 0;
   @state() private _vacForm?: { dep: string; ret: string; error?: string; busy?: boolean };
@@ -179,6 +181,7 @@ export class ToneCard extends LitElement {
           find("button", "report_switch_to_technical_monitoring_0x24") ?? find("button", "report_switch_to_technical_monitoring"),
         monitoring_stop:
           find("button", "report_switch_to_normal_monitoring_0x21") ?? find("button", "report_switch_to_normal_monitoring"),
+        active_report: find("sensor", "active_report"),
       }),
       programs: prune({
         a: find("sensor", "program_a_schedule"),
@@ -233,12 +236,19 @@ export class ToneCard extends LitElement {
   /** Ids des mesures techniques présentes (sans les boutons du suivi ni les entités disparues du firmware). */
   private _techIds(): string[] {
     return Object.entries(this._config?.technical ?? {})
-      .filter(([k, v]) => v && !TECH_BUTTONS.has(k) && isPresent(this._st(v)))
+      .filter(([k, v]) => v && !TECH_CONTROLS.has(k) && isPresent(this._st(v)))
       .map(([, v]) => v as string);
   }
 
-  /** Vrai si au moins une mesure technique est publiée en ce moment (aldes_usb : suivi technique actif). */
+  /**
+   * Vrai si les mesures techniques sont en direct (aldes_usb : suivi technique actif).
+   * aldes_usb ≥ 0.5.2 garde la dernière valeur des mesures hors suivi : on se fie alors au rapport en cours,
+   * et aux données fraîches. Sans ce capteur (TOUG, anciennes versions), une mesure publiée suffit.
+   */
   private _techLive(): boolean {
+    const c = this._config;
+    const report = this._st(c?.technical?.active_report);
+    if (isPresent(report)) return report!.state === TECH_REPORT && this._st(c?.data_available)?.state !== "off";
     return this._techIds().some((id) => {
       const e = this._st(id);
       return isAvailable(e) && !Number.isNaN(Number(e!.state));
@@ -259,12 +269,13 @@ export class ToneCard extends LitElement {
     if (key === this._techLastFor && now - this._techLastAt < POWER_REFRESH_MS) return;
     this._techLastFor = key;
     this._techLastAt = now;
-    fetchLastValues(this.hass, ids, TECH_HISTORY_DAYS)
+    const report = c?.technical?.active_report;
+    fetchLastValues(this.hass, ids, TECH_HISTORY_DAYS, isPresent(this._st(report)) ? { id: report!, state: TECH_REPORT } : undefined)
       .then((r) => {
         if (this._techLastFor === key) this._techLast = r;
       })
       .catch(() => {
-        if (this._techLastFor === key) this._techLast = {};
+        if (this._techLastFor === key) this._techLast = { values: {} };
       });
   }
 
@@ -1072,7 +1083,15 @@ export class ToneCard extends LitElement {
     const t = this._t;
     const mode = this._st(c.dhw_mode);
     const level = this._st(c.dhw_level);
-    const pct = isAvailable(level) ? Math.max(0, Math.min(100, Number(level!.state))) : undefined;
+    // aldes_usb ≥ 0.5.2 : jauge en cinq niveaux (unité « /5 ») au lieu d'un pourcentage.
+    // Le niveau 1 est le ballon vide et le dernier le ballon plein : 1 à 5 donnent 0, 25, 50, 75 et 100 %.
+    const steps = Number(/^\/\s*(\d+)$/.exec(level?.attributes.unit_of_measurement ?? "")?.[1]);
+    const raw = isAvailable(level) ? Number(level!.state) : NaN;
+    const pct = !Number.isFinite(raw)
+      ? undefined
+      : steps > 1
+        ? (Math.max(0, Math.min(steps - 1, raw - 1)) / (steps - 1)) * 100
+        : Math.max(0, Math.min(100, raw));
     const options: string[] = mode?.attributes.options ?? [];
     const top = this._fmt(c.dhw_temperature_top, 0);
     const bottom = this._fmt(c.dhw_temperature_bottom, 0);
@@ -1110,8 +1129,9 @@ export class ToneCard extends LitElement {
       <div class="section">
         <div class="section-title"><ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw")}</div>
         <div class="dhw">
-          <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${t("level")}>
+          <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${steps > 1 && pct !== undefined ? `${t("level")} ${raw}/${steps}` : t("level")}>
             <div class="fill" style="height:${pct ?? 0}%"></div>
+            ${steps > 2 ? Array.from({ length: steps - 2 }, (_, i) => html`<div class="tick" style="bottom:${((i + 1) / (steps - 1)) * 100}%"></div>`) : nothing}
             <div class="pct">${pct !== undefined ? `${Math.round(pct)}%` : "—"}</div>
           </div>
           <div class="dhw-info">
@@ -1272,8 +1292,9 @@ export class ToneCard extends LitElement {
     const tech = c.technical!;
     const lang = this.hass?.locale?.language;
     const live = this._techLive();
-    // Hors suivi : dernier relevé de l'historique, affiché grisé avec son heure.
-    const last = live ? undefined : this._techLast;
+    // Hors suivi : dernier relevé, affiché grisé avec son heure. aldes_usb ≥ 0.5.2 garde les valeurs dans ses entités,
+    // les versions précédentes les passent à « inconnu » : on les relit alors dans l'historique.
+    const last = live ? undefined : this._techLast?.values;
     const num = (id?: string) => {
       const e = this._st(id);
       if (isAvailable(e) && !Number.isNaN(Number(e!.state))) return Number(e!.state);
@@ -1282,7 +1303,7 @@ export class ToneCard extends LitElement {
     const fmt = (n: number, d = 0) => n.toLocaleString(lang, { maximumFractionDigits: d });
     const unit = (id?: string, fallback = "") => this._st(id)?.attributes.unit_of_measurement ?? fallback;
     if (!this._techIds().length) return nothing;
-    const lastAt = Math.max(0, ...Object.values(last ?? {}).map((l) => l.t));
+    const lastAt = live ? 0 : (this._techLast?.until ?? Math.max(0, ...Object.values(last ?? {}).map((l) => l.t)));
 
     const freq = num(tech.compressor_frequency);
     const target = num(tech.compressor_target_frequency);

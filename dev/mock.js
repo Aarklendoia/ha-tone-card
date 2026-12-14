@@ -31,7 +31,8 @@ const states = Object.fromEntries([
   climate("climate.aldes_k4", "K4", 21.4, 20, "heat"),
   ["sensor.aldes_last_message", { entity_id: "sensor.aldes_last_message", state: "Thermostat K2: Change confirmed.", attributes: {}, last_changed: new Date(Date.now() - (location.hash.includes("oldmsg") ? 3600_000 : 60_000)).toISOString() }],
   s("select.aldes_dhw_mode", "On", { options: ["Off", "On", "Boost"] }),
-  s("sensor.aldes_dhw_level", 68, { unit_of_measurement: "%" }),
+  // aldes_usb ≥ 0.5.2 : jauge en cinq niveaux ; #pct pour l'ancien pourcentage.
+  s("sensor.aldes_dhw_level", location.hash.includes("pct") ? 68 : 3, { unit_of_measurement: location.hash.includes("pct") ? "%" : "/5" }),
   s("sensor.aldes_heating_energy", 1834.2, { unit_of_measurement: "kWh" }),
   s("sensor.aldes_cooling_energy", 212.7, { unit_of_measurement: "kWh" }),
   s("sensor.aldes_dhw_energy", 642.1, { unit_of_measurement: "kWh" }),
@@ -48,6 +49,8 @@ const states = Object.fromEntries([
   s("button.aldes_program_vacation", "unknown", {}),
   s("binary_sensor.aldes_data_available", "on", {}),
   s("sensor.aldes_protocol_status", "ready", {}),
+  // Rapport en cours (aldes_usb ≥ 0.5.2) : #idle pour un suivi technique arrêté, mesures gardées en grisé.
+  s("sensor.aldes_active_report", location.hash.includes("idle") ? "0x21" : "0x24", {}),
   s("sensor.aldes_compressor_frequency", 42, { unit_of_measurement: "Hz" }),
   s("sensor.aldes_compressor_target_frequency", 50, { unit_of_measurement: "Hz" }),
   s("sensor.aldes_compressor_outlet_temperature", 71.5, { unit_of_measurement: "°C" }),
@@ -120,6 +123,16 @@ const hass = () => ({
   locale: { language: "fr" },
   themes: { darkMode: location.hash.includes("dark") },
   async callWS(msg) {
+    if (msg.type === "history/history_during_period") {
+      // Suivi technique lancé il y a 3 h, arrêté il y a 2 h ; les mesures gardent leur valeur (aldes_usb ≥ 0.5.2).
+      const now = Date.now() / 1000, out = {};
+      for (const id of msg.entity_ids) {
+        out[id] = id === "sensor.aldes_active_report"
+          ? [{ s: "0x21", lu: now - 86400 }, { s: "0x24", lu: now - 3 * 3600 }, { s: "0x21", lu: now - 2 * 3600 }]
+          : [{ s: String(states[id]?.state), lu: now - 2.5 * 3600 }];
+      }
+      return out;
+    }
     if (msg.type !== "recorder/statistics_during_period") return {};
     if (msg.types?.includes("change")) {
       // Une ligne par pas : variation proportionnelle à l'index actuel, pour des ordres de grandeur crédibles.
@@ -162,6 +175,10 @@ const hass = () => ({
       states["sensor.aldes_vacation_departure"] = { ...states["sensor.aldes_vacation_departure"], state: states["datetime.aldes_vacation_departure_draft"].state };
       states["sensor.aldes_vacation_return"] = { ...states["sensor.aldes_vacation_return"], state: states["datetime.aldes_vacation_return_draft"].state };
     }
+    if (id === "button.aldes_report_switch_to_technical_monitoring_0x24" || id === "button.aldes_report_switch_to_normal_monitoring_0x21") {
+      const k = "sensor.aldes_active_report";
+      states[k] = { ...states[k], state: id.endsWith("0x24") ? "0x24" : "0x21" };
+    }
     if (id === "button.aldes_clear_vacation") {
       for (const k of ["sensor.aldes_vacation_departure", "sensor.aldes_vacation_return"]) states[k] = { ...states[k], state: "unknown" };
     }
@@ -178,7 +195,7 @@ const CONFIGS = [
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
     vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation", departure_input: "datetime.aldes_vacation_departure_draft", return_input: "datetime.aldes_vacation_return_draft", program: "button.aldes_program_vacation" },
     tariffs: { peak: "sensor.aldes_peak_energy_tariff", off_peak: "sensor.aldes_off_peak_energy_tariff" },
-    technical: { compressor_frequency: "sensor.aldes_compressor_frequency", compressor_target_frequency: "sensor.aldes_compressor_target_frequency", compressor_outlet_temperature: "sensor.aldes_compressor_outlet_temperature", gas_temperature: "sensor.aldes_gas_line_th3_temperature", outside_exchanger_temperature: "sensor.aldes_outdoor_exchanger_thor1_temperature", hp_temperature: "sensor.aldes_hp_temperature", monitoring_start: "button.aldes_report_switch_to_technical_monitoring_0x24", monitoring_stop: "button.aldes_report_switch_to_normal_monitoring_0x21", valve_12_actual_angle: "sensor.aldes_three_way_valve_1_2_actual_angle", valve_12_target_angle: "sensor.aldes_three_way_valve_1_2_target_angle", valve_14_actual_angle: "sensor.aldes_three_way_valve_1_4_actual_angle", valve_14_target_angle: "sensor.aldes_three_way_valve_1_4_target_angle", indoor_fan_speed: "sensor.aldes_indoor_fan_speed" },
+    technical: { compressor_frequency: "sensor.aldes_compressor_frequency", compressor_target_frequency: "sensor.aldes_compressor_target_frequency", compressor_outlet_temperature: "sensor.aldes_compressor_outlet_temperature", gas_temperature: "sensor.aldes_gas_line_th3_temperature", outside_exchanger_temperature: "sensor.aldes_outdoor_exchanger_thor1_temperature", hp_temperature: "sensor.aldes_hp_temperature", monitoring_start: "button.aldes_report_switch_to_technical_monitoring_0x24", monitoring_stop: "button.aldes_report_switch_to_normal_monitoring_0x21", active_report: "sensor.aldes_active_report", valve_12_actual_angle: "sensor.aldes_three_way_valve_1_2_actual_angle", valve_12_target_angle: "sensor.aldes_three_way_valve_1_2_target_angle", valve_14_actual_angle: "sensor.aldes_three_way_valve_1_4_actual_angle", valve_14_target_angle: "sensor.aldes_three_way_valve_1_4_target_angle", indoor_fan_speed: "sensor.aldes_indoor_fan_speed" },
     programs: { a: "sensor.aldes_program_a_schedule", b: "sensor.aldes_program_b_schedule", c: "sensor.aldes_program_c_schedule", d: "sensor.aldes_program_d_schedule" },
     rooms: [
       { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },
