@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.16.0...v0.17.0) (2026-12-14)
+
+
+### Features
+
+* give the Off button its own column across the mode rows ([#50](https://github.com/Aarklendoia/ha-tone-card/issues/50)) ([4a9970d](https://github.com/Aarklendoia/ha-tone-card/commit/4a9970db4b4d0092f17eab9ec3c9d0e208330df1))
+
 ## [0.16.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.15.0...v0.16.0) (2026-12-14)
 
 
