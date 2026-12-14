@@ -1132,7 +1132,7 @@ export class ToneCard extends LitElement {
           <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${steps > 1 && pct !== undefined ? `${t("level")} ${raw}/${steps}` : t("level")}>
             <div class="fill" style="height:${pct ?? 0}%"></div>
             ${steps > 2 ? Array.from({ length: steps - 2 }, (_, i) => html`<div class="tick" style="bottom:${((i + 1) / (steps - 1)) * 100}%"></div>`) : nothing}
-            <div class="pct">${pct !== undefined ? `${Math.round(pct)}%` : "—"}</div>
+            <div class="pct"><span>${pct !== undefined ? `${Math.round(pct)}%` : "—"}</span></div>
           </div>
           <div class="dhw-info">
             ${top || bottom

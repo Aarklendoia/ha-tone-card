@@ -397,10 +397,16 @@ export const styles = css`
     inset: 0;
     display: grid;
     place-items: center;
-    font-size: 0.8em;
+    pointer-events: none;
+  }
+  .tank .pct span {
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--card-background-color, #fff) 75%, transparent);
+    font-size: 0.75em;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--primary-text-color);
-    text-shadow: 0 0 4px var(--card-background-color, #fff);
   }
   .dhw-info {
     flex: 1;
