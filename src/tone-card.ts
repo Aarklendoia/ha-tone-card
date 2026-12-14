@@ -604,18 +604,47 @@ export class ToneCard extends LitElement {
         <ha-icon .icon=${FLAVOR_ICON[m.flavor]}></ha-icon>${airModeLabel(t, m.kind, m.flavor, m.program)}
       </button>
     `;
+    // Programmes regroupés dans une seule pastille (icône + lettres) et Arrêt en bouton icône au bout de la
+    // dernière ligne : deux lignes au lieu de trois à quatre sur une carte étroite.
+    const progs = (list: AirMode[]) => html`
+      <span class="seg-join" title=${t("programs")}>
+        <ha-icon icon=${FLAVOR_ICON.program}></ha-icon>
+        ${list.map(
+          (m) => html`<button
+            class="${m.kind} ${m.option === current ? "active" : ""}"
+            ?disabled=${disabled}
+            title=${m.option}
+            @click=${() => this._call("select", "select_option", e.entity_id, { option: m.option })}
+          >${m.program}</button>`,
+        )}
+      </span>
+    `;
+    const rows = groups
+      .map((kind) => ({ kind, list: modes.filter((m) => m.kind === kind) }))
+      .filter(({ kind, list }) => list.length && !(kind === "cool" && this._config!.variant === "heating"));
+    const offBtn = off
+      ? html`<button
+          class="seg off icon-only ${off.option === current ? "active" : ""}"
+          ?disabled=${disabled}
+          title=${t("off")}
+          aria-label=${t("off")}
+          @click=${() => this._call("select", "select_option", e.entity_id, { option: off.option })}
+        ><ha-icon .icon=${FLAVOR_ICON.off}></ha-icon></button>`
+      : nothing;
     return html`
       <div class="section">
         <div class="modes">
-          ${groups.map((kind) => {
-            const list = modes.filter((m) => m.kind === kind);
-            if (!list.length || (kind === "cool" && this._config!.variant === "heating")) return nothing;
+          ${rows.map(({ kind, list }, i) => {
+            const plain = list.filter((m) => m.flavor !== "program");
+            const prog = list.filter((m) => m.flavor === "program" && m.program);
             return html`
-              <div class="mode-label ${kind}"><ha-icon .icon=${KIND_ICON[kind]}></ha-icon>${t(kind)}</div>
-              <div class="mode-group">${list.map(btn)}</div>
+              <div class="mode-label ${kind}" title=${t(kind)}><ha-icon .icon=${KIND_ICON[kind]}></ha-icon><span>${t(kind)}</span></div>
+              <div class="mode-group">
+                ${plain.map(btn)}${prog.length ? progs(prog) : nothing}${i === rows.length - 1 ? offBtn : nothing}
+              </div>
             `;
           })}
-          ${off ? html`<div class="mode-label"></div><div class="mode-group">${btn(off)}</div>` : nothing}
+          ${off && !rows.length ? html`<div class="mode-label"></div><div class="mode-group">${btn(off)}</div>` : nothing}
         </div>
       </div>
     `;
@@ -1132,7 +1161,7 @@ export class ToneCard extends LitElement {
           <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${steps > 1 && pct !== undefined ? `${t("level")} ${raw}/${steps}` : t("level")}>
             <div class="fill" style="height:${pct ?? 0}%"></div>
             ${steps > 2 ? Array.from({ length: steps - 2 }, (_, i) => html`<div class="tick" style="bottom:${((i + 1) / (steps - 1)) * 100}%"></div>`) : nothing}
-            <div class="pct">${pct !== undefined ? `${Math.round(pct)}%` : "—"}</div>
+            <div class="pct"><span>${pct !== undefined ? `${Math.round(pct)}%` : "—"}</span></div>
           </div>
           <div class="dhw-info">
             ${top || bottom

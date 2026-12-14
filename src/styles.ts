@@ -140,6 +140,7 @@ export const styles = css`
 
   /* --- Modes globaux ---------------------------------------------- */
   .modes {
+    container-type: inline-size;
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 6px 8px;
@@ -161,6 +162,11 @@ export const styles = css`
   .mode-label.heat ha-icon { color: var(--tone-heat); }
   .mode-label.cool ha-icon { color: var(--tone-cool); }
   .mode-label ha-icon { --mdc-icon-size: 18px; }
+  /* Carte étroite : l'icône suffit à distinguer chauffage et clim, on garde la largeur pour les boutons. */
+  @container (max-width: 400px) {
+    .mode-label { min-width: 0; }
+    .mode-label span { display: none; }
+  }
   button.seg {
     font: inherit;
     font-size: 0.85em;
@@ -183,6 +189,34 @@ export const styles = css`
   button.seg.active.cool { background: var(--tone-cool); }
   button.seg.active.off { background: var(--tone-off); }
   button.seg.active.dhw { background: var(--tone-dhw); }
+  button.seg.icon-only { padding: 5px 7px; }
+  button.seg.icon-only.off { margin-left: auto; }
+  .seg-join {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.85em;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: 999px;
+    padding: 2px 3px 2px 8px;
+  }
+  .seg-join ha-icon { --mdc-icon-size: 16px; margin-right: 2px; }
+  .seg-join button {
+    font: inherit;
+    min-width: 26px;
+    border: none;
+    background: none;
+    color: var(--primary-text-color);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-join button:hover { background: var(--tone-chip-bg); }
+  .seg-join button[disabled] { opacity: 0.45; cursor: default; }
+  .seg-join button.active { color: #fff; }
+  .seg-join button.active.heat { background: var(--tone-heat); }
+  .seg-join button.active.cool { background: var(--tone-cool); }
 
   /* --- Programmes ------------------------------------------------ */
   details.programs-details { border-top: none; padding-top: 0; }
@@ -397,10 +431,16 @@ export const styles = css`
     inset: 0;
     display: grid;
     place-items: center;
-    font-size: 0.8em;
+    pointer-events: none;
+  }
+  .tank .pct span {
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--card-background-color, #fff) 75%, transparent);
+    font-size: 0.75em;
     font-weight: 600;
+    line-height: 1.3;
     color: var(--primary-text-color);
-    text-shadow: 0 0 4px var(--card-background-color, #fff);
   }
   .dhw-info {
     flex: 1;
