@@ -604,8 +604,8 @@ export class ToneCard extends LitElement {
         <ha-icon .icon=${FLAVOR_ICON[m.flavor]}></ha-icon>${airModeLabel(t, m.kind, m.flavor, m.program)}
       </button>
     `;
-    // Programmes regroupés dans une seule pastille (icône + lettres) et Arrêt en bouton icône au bout de la
-    // dernière ligne : deux lignes au lieu de trois à quatre sur une carte étroite.
+    // Programmes regroupés dans une seule pastille (icône + lettres) et Arrêt en interrupteur rond dans sa propre
+    // colonne, centré sur les lignes chauffage / clim : il s'applique aux deux, il n'appartient à aucune.
     const progs = (list: AirMode[]) => html`
       <span class="seg-join" title=${t("programs")}>
         <ha-icon icon=${FLAVOR_ICON.program}></ha-icon>
@@ -633,15 +633,16 @@ export class ToneCard extends LitElement {
       : nothing;
     return html`
       <div class="section">
-        <div class="modes">
+        <div class="modes ${off && rows.length ? "with-off" : ""}">
           ${rows.map(({ kind, list }, i) => {
             const plain = list.filter((m) => m.flavor !== "program");
             const prog = list.filter((m) => m.flavor === "program" && m.program);
             return html`
               <div class="mode-label ${kind}" title=${t(kind)}><ha-icon .icon=${KIND_ICON[kind]}></ha-icon><span>${t(kind)}</span></div>
               <div class="mode-group">
-                ${plain.map(btn)}${prog.length ? progs(prog) : nothing}${i === rows.length - 1 ? offBtn : nothing}
+                ${plain.map(btn)}${prog.length ? progs(prog) : nothing}
               </div>
+              ${i === 0 && off ? html`<div class="mode-off" style="grid-row: 1 / span ${rows.length}">${offBtn}</div>` : nothing}
             `;
           })}
           ${off && !rows.length ? html`<div class="mode-label"></div><div class="mode-group">${btn(off)}</div>` : nothing}

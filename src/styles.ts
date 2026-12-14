@@ -166,6 +166,13 @@ export const styles = css`
   @container (max-width: 400px) {
     .mode-label { min-width: 0; }
     .mode-label span { display: none; }
+    .modes { column-gap: 6px; }
+    .mode-group { gap: 4px; }
+    .mode-group button.seg { padding: 5px 8px; }
+    .seg-join { padding-left: 6px; }
+    .seg-join button { padding: 3px 6px; min-width: 22px; }
+    .mode-off { padding-left: 6px; }
+    .mode-off button.seg { width: 38px; height: 38px; }
   }
   button.seg {
     font: inherit;
@@ -189,8 +196,22 @@ export const styles = css`
   button.seg.active.cool { background: var(--tone-cool); }
   button.seg.active.off { background: var(--tone-off); }
   button.seg.active.dhw { background: var(--tone-dhw); }
-  button.seg.icon-only { padding: 5px 7px; }
-  button.seg.icon-only.off { margin-left: auto; }
+  .modes.with-off { grid-template-columns: auto 1fr auto; }
+  .mode-off {
+    grid-column: 3;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    border-left: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+  }
+  .mode-off button.seg {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .mode-off button.seg ha-icon { --mdc-icon-size: 22px; }
   .seg-join {
     display: inline-flex;
     align-items: center;
