@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.14.0...v0.15.0) (2026-12-14)
+
+
+### Features
+
+* support aldes_usb 0.5.2 retained readings and five-level DHW gauge ([#46](https://github.com/Aarklendoia/ha-tone-card/issues/46)) ([e1f37d0](https://github.com/Aarklendoia/ha-tone-card/commit/e1f37d08a483668b547edbcb02e8097e5740c680))
+
 ## [0.14.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.13.0...v0.14.0) (2026-12-12)
 
 
