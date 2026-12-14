@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.15.0...v0.16.0) (2026-12-14)
+
+
+### Features
+
+* compact mode buttons and readable DHW gauge label ([#48](https://github.com/Aarklendoia/ha-tone-card/issues/48)) ([fa0ee5c](https://github.com/Aarklendoia/ha-tone-card/commit/fa0ee5cc4f20e35fd30062fc838ad2ccf6ad3f7e))
+
 ## [0.15.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.14.0...v0.15.0) (2026-12-14)
 
 
