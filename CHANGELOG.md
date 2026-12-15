@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.2...v0.19.0) (2026-12-15)
+
+
+### Features
+
+* support aldes_usb 0.7.0 devices and warn on firmware mismatch ([#59](https://github.com/Aarklendoia/ha-tone-card/issues/59)) ([fbe275e](https://github.com/Aarklendoia/ha-tone-card/commit/fbe275eca2a1bff7b3c7d1d635a890a63e552b0f))
+
 ## [0.18.2](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.1...v0.18.2) (2026-12-15)
 
 
