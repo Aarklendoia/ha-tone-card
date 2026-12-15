@@ -28,6 +28,8 @@ const TECH_CONTROLS = new Set(["monitoring_start", "monitoring_stop", "active_re
 const RESTART_WAIT_MS = 60_000;
 /** Rapport du suivi technique d'aldes_usb. */
 const TECH_REPORT = "0x24";
+/** Rapport de fonctionnement normal d'aldes_usb. */
+const NORMAL_REPORT = "0x21";
 /** Alerte ballon : la sécurité thermique KT°1 coupe à 80 °C, la TOUG coupe le routeur avant. */
 const DHW_SAFETY_WARN = 78;
 /** États d'un capteur de défauts qui signifient « aucun défaut ». */
@@ -86,6 +88,9 @@ export class ToneCard extends LitElement {
   @state() private _refreshAt = 0;
   /** Suivi technique : demande en cours (heure) et confirmation affichée avant de le lancer. */
   @state() private _monitorAt = 0;
+  /** last_changed d'« Active report » au moment de la demande : l'attente cesse dès qu'il bouge. */
+  private _monitorFrom?: string;
+  private _refreshFrom?: string;
   @state() private _monitorAsk = false;
   /** Redémarrage de la passerelle : confirmation affichée, puis heure de la demande. */
   @state() private _restartAsk = false;
@@ -275,6 +280,23 @@ export class ToneCard extends LitElement {
       const e = this._st(id);
       return isAvailable(e) && !Number.isNaN(Number(e!.state));
     });
+  }
+
+  /** last_changed du capteur « Active report » (aldes_usb), pour repérer un changement de rapport. */
+  private _reportStamp(): string | undefined {
+    return this._st(this._config?.technical?.active_report)?.last_changed;
+  }
+
+  /**
+   * Vrai tant qu'une demande de rapport attend sa réponse. aldes_usb ≥ 0.6 fait l'aller-retour en une vingtaine de
+   * secondes : on s'arrête dès qu'« Active report » change (ou, avec back, revient au rapport normal 0x21).
+   * REPORT_WAIT_MS ne sert plus que de limite si rien ne bouge, et de seule règle sans ce capteur (TOUG).
+   */
+  private _awaitingReport(at: number, from: string | undefined, back = false): boolean {
+    if (Date.now() - at >= REPORT_WAIT_MS) return false;
+    const report = this._st(this._config?.technical?.active_report);
+    if (!isPresent(report) || report!.last_changed === from) return true;
+    return back && report!.state !== NORMAL_REPORT;
   }
 
   /** Hors suivi technique, relit dans l'historique la dernière valeur de chaque mesure. */
@@ -723,7 +745,7 @@ export class ToneCard extends LitElement {
     // (mise à jour comprise) et ne reviennent qu'à la demande du rapport 0x23. On le dit au lieu de masquer la section.
     const refresh = c.programs?.refresh;
     const canRefresh = !!refresh && isPresent(this._st(refresh));
-    const refreshing = canRefresh && Date.now() - this._refreshAt < REPORT_WAIT_MS;
+    const refreshing = canRefresh && this._awaitingReport(this._refreshAt, this._refreshFrom, true);
     if (!keys.length) {
       return html`<details class="programs-details">
         <summary><ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("programs")}
@@ -828,9 +850,10 @@ export class ToneCard extends LitElement {
     const start = isPresent(this._st(tech.monitoring_start)) ? tech.monitoring_start : undefined;
     const stop = isPresent(this._st(tech.monitoring_stop)) ? tech.monitoring_stop : undefined;
     if (!start && !stop) return nothing;
-    const waiting = Date.now() - this._monitorAt < REPORT_WAIT_MS;
+    const waiting = this._awaitingReport(this._monitorAt, this._monitorFrom);
     const press = (id: string) => {
       this._monitorAsk = false;
+      this._monitorFrom = this._reportStamp();
       this._monitorAt = Date.now();
       this._call("button", "press", id).catch(() => (this._monitorAt = 0));
       setTimeout(() => this.requestUpdate(), REPORT_WAIT_MS);
@@ -861,10 +884,11 @@ export class ToneCard extends LitElement {
   }
 
   private _refreshPrograms(id: string): void {
+    this._refreshFrom = this._reportStamp();
     this._refreshAt = Date.now();
     this._call("button", "press", id).catch(() => (this._refreshAt = 0));
     this.requestUpdate();
-    // Réaffiche le bouton une fois le délai d'observation de la passerelle (180 s) écoulé.
+    // Réaffiche le bouton au plus tard une fois le délai d'observation de la passerelle (180 s) écoulé.
     setTimeout(() => this.requestUpdate(), REPORT_WAIT_MS);
   }
 
