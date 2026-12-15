@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.2](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.1...v0.18.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* spell out personnes in the household composition ([#56](https://github.com/Aarklendoia/ha-tone-card/issues/56)) ([18a1184](https://github.com/Aarklendoia/ha-tone-card/commit/18a1184307aa3920b8fd639266c9afd08bca4b00))
+* translate the editor, spec values, config errors and card description ([#58](https://github.com/Aarklendoia/ha-tone-card/issues/58)) ([b88d4f8](https://github.com/Aarklendoia/ha-tone-card/commit/b88d4f80c321ac9aef3642f790f18eb181dc8c28))
+
 ## [0.18.1](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.0...v0.18.1) (2026-12-15)
 
 
