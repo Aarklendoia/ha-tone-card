@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.17.0...v0.18.0) (2026-12-15)
+
+
+### Features
+
+* follow aldes_usb 0.6 gateway statuses, restart button and household composition ([#52](https://github.com/Aarklendoia/ha-tone-card/issues/52)) ([b7a4df5](https://github.com/Aarklendoia/ha-tone-card/commit/b7a4df561c7123c0bf106729c8fb382cb5ff1391))
+
 ## [0.17.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.16.0...v0.17.0) (2026-12-14)
 
 
