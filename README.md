@@ -42,7 +42,7 @@ Pour construire le fichier vous-même : `npm ci && npm run build` (→ `dist/ton
 
 ## Exemple : aldes_usb (AquaAIR)
 
-Depuis aldes_usb 0.7.0, la passerelle crée deux appareils dans Home Assistant : l'équipement Aldes (*T.One AquaAIR* ou *T.One AIR* : modes, pièces, eau chaude, énergie, mesures) et la passerelle elle-même (*Aldes Gateway* : *Last message*, *Data available*, *Protocol status*, *Restart*, rapports 0x21, 0x23 et 0x24). Leurs entités n'ont donc pas le même préfixe. La configuration automatique les retrouve sur les deux appareils. Après une mise à jour depuis une version antérieure, les identifiants d'entités peuvent changer : réassociez-les dans la carte, ou supprimez-la et ajoutez-la de nouveau pour profiter de la détection.
+Depuis aldes_usb 0.7.0, la passerelle crée deux appareils dans Home Assistant : l'équipement Aldes (*T.One AquaAIR* ou *T.One AIR* : modes, pièces, eau chaude, énergie, mesures) et la passerelle elle-même (*Aldes Gateway* : *Last message*, *Data available*, *Protocol status*, *Restart*, rapports 0x21, 0x23 et 0x24). Leurs entités n'ont donc pas le même préfixe. La configuration automatique les retrouve sur les deux appareils. Lors d'une mise à jour depuis une version antérieure, Home Assistant conserve en principe les identifiants existants, et la carte n'a rien à changer. Ses exemples ci-dessous correspondent à une nouvelle installation. Si des entités de la carte deviennent indisponibles, réassociez-les, ou supprimez la carte et ajoutez-la de nouveau pour profiter de la détection.
 
 ```yaml
 type: custom:tone-card
