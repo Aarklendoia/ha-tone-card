@@ -50,8 +50,10 @@ export function getSpecs(model: ToneModel, power: TonePower): ToneSpecs | undefi
   return AIR[power];
 }
 
-export function getCommonSpecs(model: ToneModel, variant: ToneVariant): CommonSpecs {
+/** Valeurs en texte libre, en français si Home Assistant est en français, en anglais sinon. */
+export function getCommonSpecs(model: ToneModel, variant: ToneVariant, lang?: string): CommonSpecs {
   const reversible = variant === "reversible";
+  const fr = !!lang?.startsWith("fr");
   if (model === "aquaair") {
     return {
       refrigerant: "R32 (PRG 675)",
@@ -59,9 +61,9 @@ export function getCommonSpecs(model: ToneModel, variant: ToneVariant): CommonSp
       cooling_range: reversible ? "-15 / +43 °C" : undefined,
       dhw_range: "-5 / +30 °C",
       energy_class: { heating: "A+", cooling: reversible ? "A++" : undefined, dhw: "A+" },
-      backup: "1500 W chauffage + 1500 W ECS",
+      backup: fr ? "1500 W chauffage + 1500 W ECS" : "1500 W heating + 1500 W DHW",
       indoor_noise: "< 25 dB(A)",
-      tank: "180 L émaillé · 240 L à 40 °C",
+      tank: fr ? "180 L émaillé · 240 L à 40 °C" : "180 L enamelled · 240 L at 40 °C",
       dhw_setpoint: "53 °C",
       dhw_cop: 3.3,
       dimensions: "1976 × 590 × 592 mm",
@@ -75,7 +77,7 @@ export function getCommonSpecs(model: ToneModel, variant: ToneVariant): CommonSp
     energy_class: { heating: "A+", cooling: reversible ? "A++" : undefined },
     backup: "1500 W",
     indoor_noise: "< 25 dB(A)",
-    dimensions: "UE 750 × 510 × 526 mm",
+    dimensions: fr ? "UE 750 × 510 × 526 mm" : "ODU 750 × 510 × 526 mm",
     powers: [4, 5, 6, 8],
   };
 }

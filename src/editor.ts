@@ -7,7 +7,7 @@ const fire = (el: HTMLElement, config: ToneCardConfig) =>
 
 const entity = (name: string, domain: string | string[]) => ({ name, selector: { entity: { domain } } });
 
-const MAIN_SCHEMA = (aqua: boolean) => [
+const MAIN_SCHEMA = (aqua: boolean, L: Record<string, string>) => [
   { name: "name", selector: { text: {} } },
   {
     type: "grid",
@@ -19,7 +19,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
       },
       {
         name: "variant",
-        selector: { select: { mode: "dropdown", options: [{ value: "reversible", label: "Réversible" }, { value: "heating", label: "Chauffage seul" }] } },
+        selector: { select: { mode: "dropdown", options: [{ value: "reversible", label: L.opt_reversible }, { value: "heating", label: L.opt_heating }] } },
       },
       {
         name: "power",
@@ -45,7 +45,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
         {
           type: "expandable",
           name: "",
-          title: "Eau chaude (AquaAIR)",
+          title: L.group_dhw,
           schema: [
             entity("dhw_mode", "select"),
             entity("dhw_level", "sensor"),
@@ -60,7 +60,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   {
     type: "expandable",
     name: "energy",
-    title: "Énergie",
+    title: L.group_energy,
     schema: [
       { type: "grid", name: "", schema: ["heating", "cooling", "dhw", "total"].map((k) => entity(k, "sensor")) },
       { type: "grid", name: "", schema: ["heating_backup", "dhw_backup"].map((k) => entity(k, "sensor")) },
@@ -69,19 +69,19 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   {
     type: "expandable",
     name: "cost",
-    title: "Coûts",
+    title: L.group_cost,
     schema: [{ type: "grid", name: "", schema: ["heating", "cooling", "dhw", "total"].map((k) => entity(k, "sensor")) }],
   },
   {
     type: "expandable",
     name: "tariffs",
-    title: "Tarifs",
+    title: L.group_tariffs,
     schema: [{ type: "grid", name: "", schema: [entity("peak", "sensor"), entity("off_peak", "sensor")] }],
   },
   {
     type: "expandable",
     name: "programs",
-    title: "Plannings des programmes",
+    title: L.group_programs,
     schema: [
       { type: "grid", name: "", schema: ["a", "b", "c", "d"].map((k) => entity(k, "sensor")) },
       entity("refresh", "button"),
@@ -91,7 +91,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   {
     type: "expandable",
     name: "vacation",
-    title: "Vacances",
+    title: L.group_vacation,
     schema: [
       { type: "grid", name: "", schema: [entity("departure", "sensor"), entity("return", "sensor")] },
       { type: "grid", name: "", schema: [entity("departure_input", "datetime"), entity("return_input", "datetime")] },
@@ -102,7 +102,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   {
     type: "expandable",
     name: "technical",
-    title: "Mesures techniques",
+    title: L.group_technical,
     schema: [
       {
         type: "grid",
@@ -139,7 +139,7 @@ const MAIN_SCHEMA = (aqua: boolean) => [
   {
     type: "expandable",
     name: "",
-    title: "Affichage",
+    title: L.group_display,
     schema: [
       { name: "image", selector: { text: {} } },
       { type: "grid", name: "", schema: [{ name: "show_specs", selector: { boolean: {} } }, { name: "show_energy", selector: { boolean: {} } }] },
@@ -149,11 +149,11 @@ const MAIN_SCHEMA = (aqua: boolean) => [
           select: {
             mode: "dropdown",
             options: [
-              { value: "day", label: "Aujourd'hui" },
-              { value: "week", label: "Cette semaine" },
-              { value: "month", label: "Ce mois-ci" },
-              { value: "year", label: "Cette année" },
-              { value: "total", label: "Total des compteurs" },
+              { value: "day", label: L.opt_day },
+              { value: "week", label: L.opt_week },
+              { value: "month", label: L.opt_month },
+              { value: "year", label: L.opt_year },
+              { value: "total", label: L.opt_total },
             ],
           },
         },
@@ -172,7 +172,7 @@ const ROOM_SCHEMA = [
   { name: "vents", selector: { entity: { domain: "binary_sensor", multiple: true } } },
 ];
 
-const LABELS: Record<string, string> = {
+const LABELS_FR = {
   name: "Nom",
   model: "Modèle",
   variant: "Version",
@@ -262,7 +262,145 @@ const LABELS: Record<string, string> = {
   humidity: "Humidité",
   setpoint: "Consigne (number, TOUG)",
   vents: "Bouches (binary_sensor)",
+  opt_reversible: "Réversible",
+  opt_heating: "Chauffage seul",
+  opt_day: "Aujourd'hui",
+  opt_week: "Cette semaine",
+  opt_month: "Ce mois-ci",
+  opt_year: "Cette année",
+  opt_total: "Total des compteurs",
+  group_dhw: "Eau chaude (AquaAIR)",
+  group_energy: "Énergie",
+  group_cost: "Coûts",
+  group_tariffs: "Tarifs",
+  group_programs: "Plannings des programmes",
+  group_vacation: "Vacances",
+  group_technical: "Mesures techniques",
+  group_display: "Affichage",
+  rooms_title: "Pièces / zones",
+  room_zone: "Zone",
+  room_up: "Monter",
+  room_down: "Descendre",
+  room_remove: "Supprimer",
+  room_add: "Ajouter une pièce",
 };
+
+/** Libellés de l'éditeur en anglais : mêmes clés que LABELS_FR, vérifiées par TypeScript. */
+const LABELS_EN: Record<keyof typeof LABELS_FR, string> = {
+  name: "Name",
+  model: "Model",
+  variant: "Version",
+  power: "Power",
+  air_mode: "Global mode (select)",
+  outdoor_temperature: "Outdoor temperature",
+  valve: "Valve position (Air / DHW)",
+  last_message: "Last gateway message",
+  message_timeout: "Hide the message after (min, 0 = never)",
+  data_available: "Data available (binary_sensor)",
+  gateway_status: "Protocol status (sensor)",
+  gateway_restart: "Gateway restart (aldes_usb: button Restart)",
+  household: "Household composition (aldes_usb ≥ 0.6.1)",
+  heating_setback: "Active heating setback",
+  dhw_setpoint: "Hot water setpoint (number)",
+  heating_backup: "Heating electric backup",
+  frost_protection: "Frost protection (switch)",
+  refresh: "Read-again button (aldes_usb: Report: Weekly schedules 0x23)",
+  edit_action: "Write action (TOUG: esphome.<node>_change_prog)",
+  dhw_backup: "Hot water electric backup",
+  dhw_volume: "Remaining hot water volume",
+  dhw_backup_heater: "Solar router: backup request (TOUG)",
+  dhw_force_60: "Solar router: 60° forcing (TOUG)",
+  peak: "Peak tariff (or single tariff)",
+  off_peak: "Off-peak tariff",
+  faults: "Heat pump faults",
+  filter: "Filter state",
+  defrost: "Defrost",
+  power_sensor: "Instant power (W)",
+  a: "Program A",
+  b: "Program B",
+  c: "Program C",
+  d: "Program D",
+  dhw_mode: "DHW mode",
+  dhw_level: "DHW level (% or /5)",
+  dhw_temperature_top: "Tank top temperature",
+  dhw_temperature_bottom: "Tank bottom temperature",
+  heating: "Heating",
+  cooling: "Cooling",
+  dhw: "DHW",
+  total: "Total",
+  departure: "Departure",
+  return: "Return",
+  clear: "Clear vacation button",
+  departure_input: "Departure input (datetime)",
+  return_input: "Return input (datetime)",
+  program: "Program vacation button",
+  image: "Image (URL, empty = official)",
+  show_specs: "Specifications",
+  show_energy: "Energy",
+  energy_period: "Default energy period",
+  show_power_graph: "Power curve (24 h)",
+  show_programs: "Programs A to D",
+  show_technical: "Technical section",
+  technical: "Technical readings",
+  compressor_frequency: "Compressor frequency",
+  compressor_target_frequency: "Compressor target frequency",
+  compressor_current: "Compressor current",
+  compressor_outlet_temperature: "Compressor outlet temperature",
+  gas_temperature: "Gas line temperature",
+  outside_exchanger_temperature: "Outdoor exchanger temperature",
+  indoor_fan_speed: "Indoor fan speed",
+  dhw_liquid_temperature: "Th4 DHW liquid line",
+  exchanger_bend_temperature: "Th5 exchanger (bend)",
+  exchanger_capillary_temperature: "Th6 exchanger (capillary)",
+  hp_temperature: "HP temperature (AquaAIR)",
+  dhw_exchanger_pressure: "Hot water exchanger pressure",
+  valve_12_actual_angle: "3-way valve 1/2, actual angle (AquaAIR)",
+  valve_12_target_angle: "3-way valve 1/2, target angle (AquaAIR)",
+  valve_14_actual_angle: "3-way valve 1/4, actual angle (AquaAIR)",
+  valve_14_target_angle: "3-way valve 1/4, target angle (AquaAIR)",
+  expansion_valve_position: "EEV1 expansion valve (TOUG)",
+  outdoor_fan_level: "Outdoor fan (TOUG)",
+  target_airflow: "Target airflow (TOUG)",
+  target_air_speed: "Target air speed (TOUG)",
+  target_static_pressure: "Target static pressure (TOUG)",
+  compressor_runtime: "Compressor runtime (TOUG)",
+  refrigerant_state: "Refrigerant circuit state (TOUG)",
+  monitoring_start: "Start technical monitoring button (aldes_usb, 0x24)",
+  monitoring_stop: "Stop technical monitoring button (aldes_usb, 0x21)",
+  active_report: "Active report (aldes_usb ≥ 0.5.2)",
+  outdoor_fault: "Outdoor unit fault (TOUG)",
+  compressor_protection: "Compressor protection (TOUG)",
+  icon: "Icon",
+  climate: "Thermostat (climate)",
+  temperature: "Measured temperature",
+  humidity: "Humidity",
+  setpoint: "Setpoint (number, TOUG)",
+  vents: "Vents (binary_sensor)",
+  opt_reversible: "Reversible",
+  opt_heating: "Heating only",
+  opt_day: "Today",
+  opt_week: "This week",
+  opt_month: "This month",
+  opt_year: "This year",
+  opt_total: "Meter totals",
+  group_dhw: "Hot water (AquaAIR)",
+  group_energy: "Energy",
+  group_cost: "Costs",
+  group_tariffs: "Tariffs",
+  group_programs: "Program schedules",
+  group_vacation: "Vacation",
+  group_technical: "Technical readings",
+  group_display: "Display",
+  rooms_title: "Rooms / zones",
+  room_zone: "Zone",
+  room_up: "Move up",
+  room_down: "Move down",
+  room_remove: "Remove",
+  room_add: "Add a room",
+};
+
+/** Même règle que la carte : français si Home Assistant est en français, anglais sinon. */
+const editorLabels = (lang?: string): Record<string, string> => (lang?.startsWith("fr") ? LABELS_FR : LABELS_EN);
 
 @customElement("tone-card-editor")
 export class ToneCardEditor extends LitElement {
@@ -273,7 +411,11 @@ export class ToneCardEditor extends LitElement {
     this._config = config;
   }
 
-  private _label = (s: { name: string }) => LABELS[s.name] ?? s.name;
+  private get _labels(): Record<string, string> {
+    return editorLabels(this.hass?.locale?.language ?? this.hass?.language);
+  }
+
+  private _label = (s: { name: string }) => this._labels[s.name] ?? s.name;
 
   private _mainChanged(ev: CustomEvent) {
     const value = { ...ev.detail.value };
@@ -316,28 +458,29 @@ export class ToneCardEditor extends LitElement {
       power: this._config.power ? String(this._config.power) : undefined,
     };
     const rooms = this._config.rooms ?? [];
+    const L = this._labels;
     return html`
       <ha-form
         .hass=${this.hass}
         .data=${data}
-        .schema=${MAIN_SCHEMA(this._config.model === "aquaair")}
+        .schema=${MAIN_SCHEMA(this._config.model === "aquaair", L)}
         .computeLabel=${this._label}
         @value-changed=${this._mainChanged}
       ></ha-form>
-      <h3>Pièces / zones</h3>
+      <h3>${L.rooms_title}</h3>
       ${rooms.map(
         (room, i) => html`
           <div class="room">
             <div class="room-head">
-              <b>${room.name || room.climate || `Zone ${i + 1}`}</b>
+              <b>${room.name || room.climate || `${L.room_zone} ${i + 1}`}</b>
               <span>
-                <ha-icon-button .label=${"Monter"} ?disabled=${i === 0} @click=${() => this._move(i, -1)}>
+                <ha-icon-button .label=${L.room_up} ?disabled=${i === 0} @click=${() => this._move(i, -1)}>
                   <ha-icon icon="mdi:arrow-up"></ha-icon>
                 </ha-icon-button>
-                <ha-icon-button .label=${"Descendre"} ?disabled=${i === rooms.length - 1} @click=${() => this._move(i, 1)}>
+                <ha-icon-button .label=${L.room_down} ?disabled=${i === rooms.length - 1} @click=${() => this._move(i, 1)}>
                   <ha-icon icon="mdi:arrow-down"></ha-icon>
                 </ha-icon-button>
-                <ha-icon-button .label=${"Supprimer"} @click=${() => this._remove(i)}>
+                <ha-icon-button .label=${L.room_remove} @click=${() => this._remove(i)}>
                   <ha-icon icon="mdi:delete-outline"></ha-icon>
                 </ha-icon-button>
               </span>
@@ -352,7 +495,7 @@ export class ToneCardEditor extends LitElement {
           </div>
         `,
       )}
-      <button class="add" @click=${this._add}><ha-icon icon="mdi:plus"></ha-icon> Ajouter une pièce</button>
+      <button class="add" @click=${this._add}><ha-icon icon="mdi:plus"></ha-icon> ${L.room_add}</button>
     `;
   }
 

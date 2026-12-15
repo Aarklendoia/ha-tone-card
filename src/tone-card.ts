@@ -218,8 +218,10 @@ export class ToneCard extends LitElement {
   }
 
   setConfig(config: ToneCardConfig): void {
-    if (!config) throw new Error("Configuration invalide");
-    if (config.rooms && !Array.isArray(config.rooms)) throw new Error("rooms doit être une liste");
+    // setConfig peut précéder hass : on retombe alors sur la langue du navigateur.
+    const t = localizer(this.hass?.locale?.language ?? this.hass?.language ?? navigator.language);
+    if (!config) throw new Error(t("config_invalid"));
+    if (config.rooms && !Array.isArray(config.rooms)) throw new Error(t("config_rooms_list"));
     this._config = {
       model: "air",
       variant: "reversible",
@@ -1511,7 +1513,7 @@ export class ToneCard extends LitElement {
   private _renderSpecs() {
     const c = this._config!;
     const t = this._t;
-    const common = getCommonSpecs(c.model!, c.variant!);
+    const common = getCommonSpecs(c.model!, c.variant!, this.hass?.locale?.language ?? this.hass?.language);
     const s = c.power ? getSpecs(c.model!, c.power as TonePower) : undefined;
     const rev = c.variant === "reversible";
     const row = (label: string, value: unknown) =>
@@ -1575,6 +1577,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "tone-card",
   name: "Aldes T.One",
-  description: "Pilotage des PAC Aldes T.One AIR / AquaAIR : modes, pièces, bouches, eau chaude, énergie.",
+  // Enregistrée au chargement, avant hass : langue de la page (réglée par Home Assistant), sinon du navigateur.
+  description: localizer(document.documentElement.lang || navigator.language)("card_description"),
   preview: true,
 });
