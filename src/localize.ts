@@ -156,6 +156,9 @@ const fr = {
   household: "Foyer",
   household_people: "personnes",
   household_hint: "Composition du foyer réglée dans la PAC (lecture seule).",
+  config_invalid: "Configuration invalide",
+  config_rooms_list: "rooms doit être une liste",
+  card_description: "Pilotage des PAC Aldes T.One AIR / AquaAIR : modes, pièces, bouches, eau chaude, énergie.",
 };
 
 type Key = keyof typeof fr;
@@ -317,6 +320,9 @@ const en: Record<Key, string> = {
   household: "Household",
   household_people: "people",
   household_hint: "Household composition set in the heat pump (read-only).",
+  config_invalid: "Invalid configuration",
+  config_rooms_list: "rooms must be a list",
+  card_description: "Control Aldes T.One AIR / AquaAIR heat pumps: modes, rooms, vents, hot water, energy.",
 };
 
 export type Localizer = (key: Key) => string;
