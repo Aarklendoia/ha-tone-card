@@ -46,6 +46,8 @@ const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
   usb_off_restart_pending: "gw_usb_restart",
   usb_not_mounted: "gw_usb_missing",
   acquisition_suspended: "gw_acquisition",
+  // aldes_usb ≤ 0.4.1.
+  recovery_blocked: "gw_recovery",
 };
 /** Erreur qui attend un redémarrage explicite de la passerelle avant toute nouvelle commande. */
 const GATEWAY_RESTART_REQUIRED = "tx_halted_restart_required";
@@ -237,6 +239,14 @@ export class ToneCard extends LitElement {
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
+  }
+
+  protected willUpdate(): void {
+    // Confirmation de redémarrage ouverte alors que l'erreur a disparu : on la referme, pour que la prochaine
+    // erreur reparte du bouton « Redémarrer » au lieu d'afficher directement la confirmation.
+    if (this._restartAsk && this._st(this._config?.gateway_status)?.state !== GATEWAY_RESTART_REQUIRED) {
+      this._restartAsk = false;
+    }
   }
 
   protected updated(): void {
@@ -509,10 +519,13 @@ export class ToneCard extends LitElement {
     const data = this._st(c.data_available);
     const status = this._st(c.gateway_status);
     let alert: { text: string; title: string; id: string } | undefined;
+    let restart = false;
     if (data?.state === "unavailable" || status?.state === "unavailable") {
       alert = { text: t("gateway_offline"), title: t("gateway_offline_hint"), id: (data ?? status)!.entity_id };
     } else if (status && status.state in GATEWAY_ERRORS) {
       alert = { text: t(GATEWAY_ERRORS[status.state]), title: status.state, id: status.entity_id };
+      // Le redémarrage n'est proposé que pour cette erreur, jamais avec « Passerelle hors ligne ».
+      restart = status.state === GATEWAY_RESTART_REQUIRED;
     } else if (data?.state === "off") {
       alert = { text: t("gateway_silent"), title: t("gateway_silent_hint"), id: data.entity_id };
     }
@@ -520,7 +533,7 @@ export class ToneCard extends LitElement {
     const chip = html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
     </span>`;
-    return status?.state === GATEWAY_RESTART_REQUIRED ? html`${chip}${this._renderRestart()}` : chip;
+    return restart ? html`${chip}${this._renderRestart()}` : chip;
   }
 
   /**
@@ -546,8 +559,8 @@ export class ToneCard extends LitElement {
       this._call("button", "press", id).catch(() => (this._restartAt = 0));
       setTimeout(() => this.requestUpdate(), RESTART_WAIT_MS);
     };
-    return html`<span class="chip warn" title=${t("gw_restart_hint")}>${t("gw_restart_confirm")}</span>
-      <span class="chip" @click=${() => (this._restartAsk = false)}>${t("close")}</span>
+    return html`<span class="chip warn static" title=${t("gw_restart_hint")}>${t("gw_restart_confirm")}</span>
+      <span class="chip clickable" @click=${() => (this._restartAsk = false)}>${t("close")}</span>
       <span class="chip alert" @click=${press}><ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart")}</span>`;
   }
 
