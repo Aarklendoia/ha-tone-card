@@ -51,6 +51,11 @@ const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
   // aldes_usb ≤ 0.4.1.
   recovery_blocked: "gw_recovery",
 };
+/**
+ * Série d'aldes_usb que suit cette version de la carte (noms d'entités, appareils). En 0.x, chaque version mineure
+ * peut casser la compatibilité : une autre série déclenche un avertissement.
+ */
+const FIRMWARE_SERIES: [number, number] = [0, 7];
 /** Erreur qui attend un redémarrage explicite de la passerelle avant toute nouvelle commande. */
 const GATEWAY_RESTART_REQUIRED = "tx_halted_restart_required";
 
@@ -513,7 +518,7 @@ export class ToneCard extends LitElement {
           <h1>${c.name ?? model}</h1>
           <div class="sub">${c.name ? `${model} · ` : ""}${sub}</div>
           <div class="chips">
-            ${this._renderGatewayAlert()} ${this._renderUnitAlerts()}
+            ${this._renderGatewayAlert()} ${this._renderFirmwareAlert()} ${this._renderUnitAlerts()}
             ${air
               ? html`<span class="chip ${air.kind}" @click=${() => this._moreInfo(c.air_mode)}>
                   <ha-icon .icon=${KIND_ICON[air.kind]}></ha-icon>
@@ -569,6 +574,42 @@ export class ToneCard extends LitElement {
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
     </span>`;
     return restart ? html`${chip}${this._renderRestart()}` : chip;
+  }
+
+  /** Version d'aldes_usb lue dans le registre des appareils (sw_version « 0.7.0 (ESPHome 2026.11.0) »). */
+  private _firmware(): { version: string; major: number; minor: number } | undefined {
+    const c = this._config!;
+    const h = this.hass;
+    if (!h?.entities || !h.devices) return undefined;
+    // Les entités de la passerelle sont sur son appareil ; depuis 0.7.0, le select est sur l'équipement, relié à elle.
+    const gwEntity = [c.gateway_status, c.data_available, c.last_message].find((id) => id && h.entities![id]?.device_id);
+    let device = gwEntity ? h.devices[h.entities[gwEntity]!.device_id!] : undefined;
+    if (!device && c.air_mode) {
+      const own = h.devices[h.entities[c.air_mode]?.device_id ?? ""];
+      device = own?.via_device_id ? h.devices[own.via_device_id] : own;
+    }
+    if (device?.manufacturer !== "guix77") return undefined;
+    const m = /^(\d+)\.(\d+)\.\d+/.exec(device.sw_version ?? "");
+    return m ? { version: m[0], major: +m[1], minor: +m[2] } : undefined;
+  }
+
+  /** Pastille quand le firmware aldes_usb n'est pas de la série que suit la carte. */
+  private _renderFirmwareAlert() {
+    const fw = this._firmware();
+    if (!fw) return nothing;
+    const [major, minor] = FIRMWARE_SERIES;
+    const cmp = fw.major - major || fw.minor - minor;
+    if (cmp === 0) return nothing;
+    const t = this._t;
+    const series = `${major}.${minor}`;
+    const old = cmp < 0;
+    return html`<span
+      class="chip warn"
+      title=${`${t(old ? "fw_update_gateway" : "fw_update_card")} ${series}.`}
+      @click=${() => this._moreInfo(this._config!.gateway_status ?? this._config!.air_mode)}
+    >
+      <ha-icon icon="mdi:chip"></ha-icon>aldes_usb ${fw.version} : ${t(old ? "fw_too_old" : "fw_too_new")}
+    </span>`;
   }
 
   /**

@@ -14,7 +14,10 @@ export interface HomeAssistant {
   services?: Record<string, Record<string, unknown>>;
   /** Registres d'entités et d'appareils fournis par le frontend (sous-ensemble). */
   entities?: Record<string, { entity_id: string; device_id?: string | null }>;
-  devices?: Record<string, { id: string; via_device_id?: string | null }>;
+  devices?: Record<
+    string,
+    { id: string; via_device_id?: string | null; manufacturer?: string | null; sw_version?: string | null }
+  >;
   callService(
     domain: string,
     service: string,
