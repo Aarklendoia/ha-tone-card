@@ -146,7 +146,15 @@ const fr = {
   gw_usb_restart: "Passerelle : redémarrage USB",
   gw_usb_missing: "Passerelle : USB déconnecté",
   gw_acquisition: "Passerelle : acquisition suspendue",
-  gw_recovery: "Passerelle : reprise bloquée",
+  gw_tx_halted: "Passerelle : redémarrage requis",
+  gw_link: "Passerelle : liaison PAC perdue",
+  gw_restart: "Redémarrer",
+  gw_restart_hint: "Un envoi vers la PAC est resté incertain : la passerelle refuse les commandes jusqu'à son redémarrage.",
+  gw_restart_confirm: "Vérifiez d'abord les réglages de la PAC, puis redémarrez la passerelle.",
+  gw_restart_requested: "Redémarrage demandé",
+  household: "Foyer",
+  household_people: "pers.",
+  household_hint: "Composition du foyer réglée dans la PAC (lecture seule).",
 };
 
 type Key = keyof typeof fr;
@@ -298,7 +306,15 @@ const en: Record<Key, string> = {
   gw_usb_restart: "Gateway: USB restarting",
   gw_usb_missing: "Gateway: USB disconnected",
   gw_acquisition: "Gateway: acquisition suspended",
-  gw_recovery: "Gateway: recovery blocked",
+  gw_tx_halted: "Gateway: restart required",
+  gw_link: "Gateway: heat pump link lost",
+  gw_restart: "Restart",
+  gw_restart_hint: "A transmission to the heat pump became uncertain: the gateway refuses commands until it restarts.",
+  gw_restart_confirm: "Check the heat pump settings first, then restart the gateway.",
+  gw_restart_requested: "Restart requested",
+  household: "Household",
+  household_people: "people",
+  household_hint: "Household composition set in the heat pump (read-only).",
 };
 
 export type Localizer = (key: Key) => string;

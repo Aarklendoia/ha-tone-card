@@ -24,6 +24,8 @@ const REPORT_WAIT_MS = 180_000;
 const TECH_HISTORY_DAYS = 30;
 /** Clés de TechnicalConfig qui ne sont pas des mesures : boutons du suivi et rapport en cours. */
 const TECH_CONTROLS = new Set(["monitoring_start", "monitoring_stop", "active_report"]);
+/** Temps laissé à la passerelle pour redémarrer avant de reproposer le bouton. */
+const RESTART_WAIT_MS = 60_000;
 /** Rapport du suivi technique d'aldes_usb. */
 const TECH_REPORT = "0x24";
 /** Alerte ballon : la sécurité thermique KT°1 coupe à 80 °C, la TOUG coupe le routeur avant. */
@@ -36,12 +38,17 @@ console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font
 /** États d'erreur durables de protocol_status (aldes_usb) ; les états transitoires ne sont pas signalés. */
 const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
   persistence_error_tx_disabled: "gw_persistence",
+  // aldes_usb ≥ 0.6.0 (USB natif d'ESPHome).
+  tx_halted_restart_required: "gw_tx_halted",
+  link_unavailable: "gw_link",
+  // aldes_usb ≤ 0.5.2 (ancien pilote USB), pour les passerelles pas encore mises à jour.
   usb_restart_budget_exhausted: "gw_usb_exhausted",
   usb_off_restart_pending: "gw_usb_restart",
   usb_not_mounted: "gw_usb_missing",
   acquisition_suspended: "gw_acquisition",
-  recovery_blocked: "gw_recovery",
 };
+/** Erreur qui attend un redémarrage explicite de la passerelle avant toute nouvelle commande. */
+const GATEWAY_RESTART_REQUIRED = "tx_halted_restart_required";
 
 const isAvailable = (e?: HassEntity) => !!e && e.state !== "unavailable" && e.state !== "unknown";
 /**
@@ -78,6 +85,9 @@ export class ToneCard extends LitElement {
   /** Suivi technique : demande en cours (heure) et confirmation affichée avant de le lancer. */
   @state() private _monitorAt = 0;
   @state() private _monitorAsk = false;
+  /** Redémarrage de la passerelle : confirmation affichée, puis heure de la demande. */
+  @state() private _restartAsk = false;
+  @state() private _restartAt = 0;
   /** Dernier relevé technique lu dans l'historique, quand les mesures ne sont plus publiées. */
   @state() private _techLast?: LastReadings;
   private _techLastFor?: string;
@@ -138,12 +148,14 @@ export class ToneCard extends LitElement {
       compressor_protection: find("sensor", "protection_compresseur"),
       data_available: find("binary_sensor", "data_available"),
       gateway_status: find("sensor", "protocol_status"),
+      gateway_restart: find("button", "restart"),
       dhw_mode: dhwMode,
       dhw_level: find("sensor", "dhw_level"),
       dhw_temperature_top: find("sensor", "dhw_top_temperature"),
       dhw_temperature_bottom: find("sensor", "dhw_bottom_temperature"),
       dhw_backup_heater: find("binary_sensor", "resistance_appoint"),
       dhw_force_60: find("switch", "forcage_60"),
+      household: find("sensor", "household_composition"),
       energy: prune(sum("energy")),
       cost: prune(sum("cost")),
       vacation: prune({
@@ -221,7 +233,7 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt") || changed.has("_monitorAt") || changed.has("_monitorAsk") || changed.has("_techLast")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt") || changed.has("_monitorAt") || changed.has("_monitorAsk") || changed.has("_restartAsk") || changed.has("_restartAt") || changed.has("_techLast")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
@@ -362,9 +374,9 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.gateway_restart, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
       ...Object.values(c.programs ?? {}),
-      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60,
+      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60, c.household,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
       ...Object.values(c.technical ?? {}),
@@ -505,9 +517,38 @@ export class ToneCard extends LitElement {
       alert = { text: t("gateway_silent"), title: t("gateway_silent_hint"), id: data.entity_id };
     }
     if (!alert) return nothing;
-    return html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
+    const chip = html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
     </span>`;
+    return status?.state === GATEWAY_RESTART_REQUIRED ? html`${chip}${this._renderRestart()}` : chip;
+  }
+
+  /**
+   * Bouton « Redémarrer » de l'alerte tx_halted_restart_required (aldes_usb ≥ 0.6.0) : un envoi à la PAC est resté
+   * incertain, la passerelle bloque les commandes jusqu'au redémarrage. On demande de vérifier les réglages avant.
+   */
+  private _renderRestart() {
+    const id = this._config!.gateway_restart;
+    // Un bouton n'a pas d'état avant son premier appui (« unknown ») : seule l'absence compte.
+    if (!id || !isPresent(this._st(id))) return nothing;
+    const t = this._t;
+    if (Date.now() - this._restartAt < RESTART_WAIT_MS) {
+      return html`<span class="chip"><ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart_requested")}</span>`;
+    }
+    if (!this._restartAsk) {
+      return html`<span class="chip alert" title=${t("gw_restart_hint")} @click=${() => (this._restartAsk = true)}>
+        <ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart")}
+      </span>`;
+    }
+    const press = () => {
+      this._restartAsk = false;
+      this._restartAt = Date.now();
+      this._call("button", "press", id).catch(() => (this._restartAt = 0));
+      setTimeout(() => this.requestUpdate(), RESTART_WAIT_MS);
+    };
+    return html`<span class="chip warn" title=${t("gw_restart_hint")}>${t("gw_restart_confirm")}</span>
+      <span class="chip" @click=${() => (this._restartAsk = false)}>${t("close")}</span>
+      <span class="chip alert" @click=${press}><ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart")}</span>`;
   }
 
   /** Réduit de chauffage appliqué par la PAC (Éco, plage Éco d'un programme). */
@@ -1126,6 +1167,9 @@ export class ToneCard extends LitElement {
     const top = this._fmt(c.dhw_temperature_top, 0);
     const bottom = this._fmt(c.dhw_temperature_bottom, 0);
     const volume = this._fmt(c.dhw_volume, 0);
+    // Composition du foyer (aldes_usb ≥ 0.6.1) : réglage de la PAC en lecture seule, « 2 » à « 5+ » personnes.
+    const householdEntity = this._st(c.household);
+    const household = isAvailable(householdEntity) ? `${householdEntity!.state} ${t("household_people")}` : undefined;
     // Consigne ECS (TOUG : number « Consigne ECS », 7 à 61 °C) réglée par pas de 1 °C.
     const spEntity = this._st(c.dhw_setpoint);
     const spId = c.dhw_setpoint;
@@ -1172,9 +1216,12 @@ export class ToneCard extends LitElement {
                 </div>`
               : nothing}
             ${status.length ? html`<div class="chips">${status}</div>` : nothing}
-            ${volume || spEntity
+            ${volume || spEntity || household
               ? html`<div class="dhw-temps">
                   ${volume ? html`<span @click=${() => this._moreInfo(c.dhw_volume)}>${t("dhw_volume")} <b>${volume}</b></span>` : nothing}
+                  ${household
+                    ? html`<span title=${t("household_hint")} @click=${() => this._moreInfo(c.household)}>${t("household")} <b>${household}</b></span>`
+                    : nothing}
                   ${spEntity
                     ? html`<span class="dhw-setpoint">
                         ${t("setpoint")}

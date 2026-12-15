@@ -48,7 +48,10 @@ const states = Object.fromEntries([
   s("datetime.aldes_vacation_return_draft", "2027-01-03T17:00:00+00:00", {}),
   s("button.aldes_program_vacation", "unknown", {}),
   s("binary_sensor.aldes_data_available", "on", {}),
-  s("sensor.aldes_protocol_status", "ready", {}),
+  // #halted : envoi incertain, la passerelle attend un redémarrage (aldes_usb ≥ 0.6.0).
+  s("sensor.aldes_protocol_status", location.hash.includes("halted") ? "tx_halted_restart_required" : "ready", {}),
+  s("button.aldes_restart", "unknown", {}),
+  s("sensor.aldes_household_composition", "4", {}),
   // Rapport en cours (aldes_usb ≥ 0.5.2) : #idle pour un suivi technique arrêté, mesures gardées en grisé.
   s("sensor.aldes_active_report", location.hash.includes("idle") ? "0x21" : "0x24", {}),
   s("sensor.aldes_compressor_frequency", 42, { unit_of_measurement: "Hz" }),
@@ -179,6 +182,9 @@ const hass = () => ({
       const k = "sensor.aldes_active_report";
       states[k] = { ...states[k], state: id.endsWith("0x24") ? "0x24" : "0x21" };
     }
+    if (id === "button.aldes_restart") {
+      setTimeout(() => { states["sensor.aldes_protocol_status"] = { ...states["sensor.aldes_protocol_status"], state: "ready" }; const h = hass(); cards.forEach((c) => (c.hass = h)); }, 3000);
+    }
     if (id === "button.aldes_clear_vacation") {
       for (const k of ["sensor.aldes_vacation_departure", "sensor.aldes_vacation_return"]) states[k] = { ...states[k], state: "unknown" };
     }
@@ -189,8 +195,8 @@ const hass = () => ({
 const CONFIGS = [
   {
     type: "custom:tone-card", name: "PAC maison", model: "aquaair", variant: "reversible", power: 5,
-    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", heating_setback: "sensor.aldes_active_heating_setback", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status",
-    dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level",
+    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", heating_setback: "sensor.aldes_active_heating_setback", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status", gateway_restart: "button.aldes_restart",
+    dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level", household: "sensor.aldes_household_composition",
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
     vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation", departure_input: "datetime.aldes_vacation_departure_draft", return_input: "datetime.aldes_vacation_return_draft", program: "button.aldes_program_vacation" },
