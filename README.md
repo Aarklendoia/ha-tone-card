@@ -42,7 +42,7 @@ Pour construire le fichier vous-même : `npm ci && npm run build` (→ `dist/ton
 
 ## Exemple : aldes_usb (AquaAIR)
 
-Depuis aldes_usb 0.7.0, la passerelle crée deux appareils dans Home Assistant : l'équipement Aldes (*T.One AquaAIR* ou *T.One AIR* : modes, pièces, eau chaude, énergie, mesures) et la passerelle elle-même (*Last message*, *Data available*, *Protocol status*, *Restart*, rapports 0x21, 0x23 et 0x24). Leurs entités n'ont donc pas le même préfixe. La configuration automatique les retrouve sur les deux appareils. Après une mise à jour depuis une version antérieure, les identifiants d'entités peuvent changer : réassociez-les dans la carte, ou supprimez-la et ajoutez-la de nouveau pour profiter de la détection.
+Depuis aldes_usb 0.7.0, la passerelle crée deux appareils dans Home Assistant : l'équipement Aldes (*T.One AquaAIR* ou *T.One AIR* : modes, pièces, eau chaude, énergie, mesures) et la passerelle elle-même (*Aldes Gateway* : *Last message*, *Data available*, *Protocol status*, *Restart*, rapports 0x21, 0x23 et 0x24). Leurs entités n'ont donc pas le même préfixe. La configuration automatique les retrouve sur les deux appareils. Après une mise à jour depuis une version antérieure, les identifiants d'entités peuvent changer : réassociez-les dans la carte, ou supprimez-la et ajoutez-la de nouveau pour profiter de la détection.
 
 ```yaml
 type: custom:tone-card
@@ -52,10 +52,10 @@ variant: reversible     # reversible | heating
 power: 5                # 4 | 5 | 6 | 8 (8 kW : AIR uniquement)
 air_mode: select.t_one_aquaair_global_air_mode
 outdoor_temperature: sensor.exterieur
-last_message: sensor.aldes_t_one_aquaair_last_message
-data_available: binary_sensor.aldes_t_one_aquaair_data_available
-gateway_status: sensor.aldes_t_one_aquaair_protocol_status
-gateway_restart: button.aldes_t_one_aquaair_restart
+last_message: sensor.aldes_gateway_last_message
+data_available: binary_sensor.aldes_gateway_data_available
+gateway_status: sensor.aldes_gateway_protocol_status
+gateway_restart: button.aldes_gateway_restart
 dhw_mode: select.t_one_aquaair_dhw_mode
 dhw_level: sensor.t_one_aquaair_dhw_level
 household: sensor.t_one_aquaair_household_composition
