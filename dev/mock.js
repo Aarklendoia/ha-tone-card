@@ -180,7 +180,7 @@ const hass = () => ({
     }
     if (id === "button.aldes_report_switch_to_technical_monitoring_0x24" || id === "button.aldes_report_switch_to_normal_monitoring_0x21") {
       const k = "sensor.aldes_active_report";
-      states[k] = { ...states[k], state: id.endsWith("0x24") ? "0x24" : "0x21" };
+      states[k] = { ...states[k], state: id.endsWith("0x24") ? "0x24" : "0x21", last_changed: new Date().toISOString() };
     }
     if (id === "button.aldes_restart") {
       setTimeout(() => { states["sensor.aldes_protocol_status"] = { ...states["sensor.aldes_protocol_status"], state: "ready" }; const h = hass(); cards.forEach((c) => (c.hass = h)); }, 3000);
