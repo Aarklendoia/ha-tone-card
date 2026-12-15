@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.0...v0.18.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* stop waiting for a report as soon as the gateway switches ([#54](https://github.com/Aarklendoia/ha-tone-card/issues/54)) ([39bf898](https://github.com/Aarklendoia/ha-tone-card/commit/39bf898e12b8a4307847537c59e10213dbb5c805))
+
 ## [0.18.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.17.0...v0.18.0) (2026-12-15)
 
 
