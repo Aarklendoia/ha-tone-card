@@ -154,7 +154,7 @@ const fr = {
   gw_restart_confirm: "Vérifiez d'abord les réglages de la PAC, puis redémarrez la passerelle.",
   gw_restart_requested: "Redémarrage demandé",
   household: "Foyer",
-  household_people: "pers.",
+  household_people: "personnes",
   household_hint: "Composition du foyer réglée dans la PAC (lecture seule).",
 };
 
