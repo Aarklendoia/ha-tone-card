@@ -115,12 +115,22 @@ export class ToneCard extends LitElement {
     });
     if (!airMode) return { model: "air", variant: "reversible", rooms: [] };
 
-    // aldes_usb : toutes les entités partagent le préfixe d'object_id et de friendly_name du select.
+    // aldes_usb ≥ 0.7.0 : l'équipement Aldes (select, pièces, mesures) est un sous-appareil relié à la
+    // passerelle (état, redémarrage, rapports). Les deux appareils n'ont pas le même préfixe d'entity_id :
+    // on cherche donc les entités de l'appareil du select et de l'appareil par lequel il passe.
     const objPrefix = airMode.slice("select.".length).replace(/_?(global_air_mode|mode_air)$/, "");
     const namePrefix = String(hass.states[airMode].attributes.friendly_name ?? "").replace(/global air mode$/i, "").trim();
+    const equipment = hass.devices?.[hass.entities?.[airMode]?.device_id ?? ""];
+    const devices = new Set([equipment?.id, equipment?.via_device_id].filter(Boolean));
+    const pool = devices.size
+      ? Object.values(hass.entities ?? {})
+          .filter((e) => e.device_id && devices.has(e.device_id) && e.entity_id in hass.states)
+          .map((e) => e.entity_id)
+      : undefined;
     const find = (domain: string, suffix: string) => {
       const id = `${domain}.${objPrefix}_${suffix}`;
-      return id in hass.states ? id : undefined;
+      if (id in hass.states && (!pool || pool.includes(id))) return id;
+      return pool?.find((p) => p === `${domain}.${suffix}` || (p.startsWith(`${domain}.`) && p.endsWith(`_${suffix}`)));
     };
     const dhwMode = find("select", "dhw_mode");
     const sum = (suffix: string) => ({
@@ -131,11 +141,12 @@ export class ToneCard extends LitElement {
     });
     const prune = <T extends object>(o: T) =>
       Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
-    const rooms = ids
+    const rooms = (pool ?? ids)
       .filter(
         (id) =>
           id.startsWith("climate.") &&
-          (namePrefix ? String(hass.states[id].attributes.friendly_name ?? "").startsWith(namePrefix) : /_k\d/.test(id)),
+          (pool ||
+            (namePrefix ? String(hass.states[id].attributes.friendly_name ?? "").startsWith(namePrefix) : /_k\d/.test(id))),
       )
       .map((climate) => {
         const temp = `sensor.${climate.slice("climate.".length)}_temperature`;
