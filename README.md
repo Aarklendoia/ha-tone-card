@@ -42,44 +42,46 @@ Pour construire le fichier vous-même : `npm ci && npm run build` (→ `dist/ton
 
 ## Exemple : aldes_usb (AquaAIR)
 
+Depuis aldes_usb 0.7.0, la passerelle crée deux appareils dans Home Assistant : l'équipement Aldes (*T.One AquaAIR* ou *T.One AIR* : modes, pièces, eau chaude, énergie, mesures) et la passerelle elle-même (*Aldes Gateway* : *Last message*, *Data available*, *Protocol status*, *Restart*, rapports 0x21, 0x23 et 0x24). Leurs entités n'ont donc pas le même préfixe. La configuration automatique les retrouve sur les deux appareils. Après une mise à jour depuis une version antérieure, les identifiants d'entités peuvent changer : réassociez-les dans la carte, ou supprimez-la et ajoutez-la de nouveau pour profiter de la détection.
+
 ```yaml
 type: custom:tone-card
 name: PAC maison
 model: aquaair          # air | aquaair
 variant: reversible     # reversible | heating
 power: 5                # 4 | 5 | 6 | 8 (8 kW : AIR uniquement)
-air_mode: select.aldes_tone_aquaair_global_air_mode
+air_mode: select.t_one_aquaair_global_air_mode
 outdoor_temperature: sensor.exterieur
-last_message: sensor.aldes_tone_aquaair_last_message
-data_available: binary_sensor.aldes_tone_aquaair_data_available
-gateway_status: sensor.aldes_tone_aquaair_protocol_status
-gateway_restart: button.aldes_tone_aquaair_restart
-dhw_mode: select.aldes_tone_aquaair_dhw_mode
-dhw_level: sensor.aldes_tone_aquaair_dhw_level
-household: sensor.aldes_tone_aquaair_household_composition
+last_message: sensor.aldes_gateway_last_message
+data_available: binary_sensor.aldes_gateway_data_available
+gateway_status: sensor.aldes_gateway_protocol_status
+gateway_restart: button.aldes_gateway_restart
+dhw_mode: select.t_one_aquaair_dhw_mode
+dhw_level: sensor.t_one_aquaair_dhw_level
+household: sensor.t_one_aquaair_household_composition
 energy:
-  heating: sensor.aldes_tone_aquaair_heating_energy
-  cooling: sensor.aldes_tone_aquaair_cooling_energy
-  dhw: sensor.aldes_tone_aquaair_dhw_energy
-  total: sensor.aldes_tone_aquaair_total_energy
+  heating: sensor.t_one_aquaair_heating_energy
+  cooling: sensor.t_one_aquaair_cooling_energy
+  dhw: sensor.t_one_aquaair_dhw_energy
+  total: sensor.t_one_aquaair_total_energy
 cost:
-  heating: sensor.aldes_tone_aquaair_heating_cost
-  cooling: sensor.aldes_tone_aquaair_cooling_cost
-  dhw: sensor.aldes_tone_aquaair_dhw_cost
-  total: sensor.aldes_tone_aquaair_total_cost
+  heating: sensor.t_one_aquaair_heating_cost
+  cooling: sensor.t_one_aquaair_cooling_cost
+  dhw: sensor.t_one_aquaair_dhw_cost
+  total: sensor.t_one_aquaair_total_cost
 vacation:
-  departure: sensor.aldes_tone_aquaair_vacation_departure
-  return: sensor.aldes_tone_aquaair_vacation_return
-  clear: button.aldes_tone_aquaair_clear_vacation
-  departure_input: datetime.aldes_tone_aquaair_vacation_departure_draft
-  return_input: datetime.aldes_tone_aquaair_vacation_return_draft
-  program: button.aldes_tone_aquaair_program_vacation
+  departure: sensor.t_one_aquaair_vacation_departure
+  return: sensor.t_one_aquaair_vacation_return
+  clear: button.t_one_aquaair_clear_vacation
+  departure_input: datetime.t_one_aquaair_vacation_departure_draft
+  return_input: datetime.t_one_aquaair_vacation_return_draft
+  program: button.t_one_aquaair_program_vacation
 rooms:
   - name: Séjour
     icon: mdi:sofa-outline
-    climate: climate.aldes_tone_aquaair_k1
+    climate: climate.t_one_aquaair_k1
   - name: Chambre
-    climate: climate.aldes_tone_aquaair_k2
+    climate: climate.t_one_aquaair_k2
 ```
 
 ## Exemple : TOUG
@@ -116,6 +118,7 @@ rooms:
 | `faults`, `filter`, `defrost` | Alertes de la PAC dans l'en-tête (entités TOUG « Défauts », « État Filtre », « Etat dégivrage ») : codes de défaut, filtre à surveiller (Moyen) ou à changer (Mauvais), dégivrage en cours. |
 | `message_timeout` | Minutes pendant lesquelles le dernier message de la passerelle reste affiché après son arrivée (`10` par défaut, `0` pour le garder). |
 | `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (redémarrage requis, liaison PAC perdue, stockage, acquisition suspendue ; erreurs USB des versions ≤ 0.5.2 et reprise bloquée des versions ≤ 0.4.1) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
+| *(automatique)* | Version du firmware aldes_usb, lue sur l'appareil passerelle de Home Assistant. Cette version de la carte suit la série 0.7 d'aldes_usb ; tant que le projet est en 0.x, chaque version mineure peut renommer ou déplacer des entités. Une pastille orange « aldes_usb 0.6.1 : trop ancien » ou « … : trop récent » apparaît dans l'en-tête quand le firmware sort de cette série : mettez alors à jour la passerelle ou la carte. Rien n'est affiché avec la TOUG ou quand la version est inconnue. |
 | `gateway_restart` | Bouton *Restart* de la passerelle (aldes_usb ≥ 0.6.0, détecté automatiquement). Quand un envoi vers la PAC est resté incertain (`tx_halted_restart_required`), la passerelle refuse toute commande jusqu'à son redémarrage : l'alerte « Redémarrage requis » propose alors « Redémarrer », après confirmation (vérifiez d'abord les réglages de la PAC). |
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). La jauge `dhw_level` s'affiche en pourcentage, ou en cinq niveaux quand son unité est « /5 » (aldes_usb ≥ 0.5.2) : 1 est le ballon vide, 5 le ballon plein, et 2 à 4 donnent 25, 50 et 75 %, avec une graduation par quart. Le niveau brut reste visible au survol. |
