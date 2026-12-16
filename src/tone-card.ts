@@ -55,7 +55,7 @@ const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
  * Série d'aldes_usb que suit cette version de la carte (noms d'entités, appareils). En 0.x, chaque version mineure
  * peut casser la compatibilité : une autre série déclenche un avertissement.
  */
-const FIRMWARE_SERIES: [number, number] = [0, 7];
+const FIRMWARE_SERIES: [number, number] = [0, 8];
 /** Erreur qui attend un redémarrage explicite de la passerelle avant toute nouvelle commande. */
 const GATEWAY_RESTART_REQUIRED = "tx_halted_restart_required";
 
@@ -171,6 +171,7 @@ export class ToneCard extends LitElement {
       compressor_protection: find("sensor", "protection_compresseur"),
       data_available: find("binary_sensor", "data_available"),
       gateway_status: find("sensor", "protocol_status"),
+      clock_out_of_sync: find("binary_sensor", "clock_out_of_sync"),
       gateway_restart: find("button", "restart"),
       dhw_mode: dhwMode,
       dhw_level: find("sensor", "dhw_level"),
@@ -424,7 +425,7 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.gateway_restart, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.gateway_restart, c.clock_out_of_sync, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
       ...Object.values(c.programs ?? {}),
       c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60, c.household,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
@@ -686,6 +687,12 @@ export class ToneCard extends LitElement {
     if (isAvailable(refrigerant) && /s[ée]curit[ée]|safety/i.test(refrigerant!.state)) {
       chips.push(html`<span class="chip alert" title=${refrigerant!.state} @click=${() => this._moreInfo(c.technical?.refrigerant_state)}>
         <ha-icon icon="mdi:pipe-valve"></ha-icon>${t("refrigerant_safety")}
+      </span>`);
+    }
+    // aldes_usb ≥ 0.8.0 : écart de plus de 2 min entre l'horloge de la PAC et l'heure de la passerelle.
+    if (this._st(c.clock_out_of_sync)?.state === "on") {
+      chips.push(html`<span class="chip warn" title=${t("clock_out_of_sync_hint")} @click=${() => this._moreInfo(c.clock_out_of_sync)}>
+        <ha-icon icon="mdi:clock-alert-outline"></ha-icon>${t("clock_out_of_sync")}
       </span>`);
     }
     if (this._st(c.defrost)?.state === "on") {

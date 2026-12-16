@@ -38,6 +38,7 @@ const MAIN_SCHEMA = (aqua: boolean, L: Record<string, string>) => [
   entity("heating_setback", "sensor"),
   { name: "message_timeout", selector: { number: { min: 0, max: 1440, step: 1, mode: "box", unit_of_measurement: "min" } } },
   { type: "grid", name: "", schema: [entity("data_available", "binary_sensor"), entity("gateway_status", "sensor"), entity("gateway_restart", "button")] },
+  entity("clock_out_of_sync", "binary_sensor"),
   { type: "grid", name: "", schema: [entity("faults", ["sensor", "text_sensor"]), entity("filter", "sensor"), entity("defrost", "binary_sensor")] },
   { type: "grid", name: "", schema: [entity("outdoor_fault", ["sensor", "text_sensor"]), entity("compressor_protection", ["sensor", "text_sensor"])] },
   ...(aqua
@@ -183,6 +184,7 @@ const LABELS_FR = {
   last_message: "Dernier message passerelle",
   message_timeout: "Masquer le message après (min, 0 = jamais)",
   data_available: "Données disponibles (binary_sensor)",
+  clock_out_of_sync: "Horloge PAC décalée (aldes_usb ≥ 0.8.0)",
   gateway_status: "État du protocole (sensor)",
   gateway_restart: "Redémarrage passerelle (aldes_usb : button Restart)",
   household: "Composition du foyer (aldes_usb ≥ 0.6.1)",
@@ -297,6 +299,7 @@ const LABELS_EN: Record<keyof typeof LABELS_FR, string> = {
   last_message: "Last gateway message",
   message_timeout: "Hide the message after (min, 0 = never)",
   data_available: "Data available (binary_sensor)",
+  clock_out_of_sync: "Heat pump clock out of sync (aldes_usb ≥ 0.8.0)",
   gateway_status: "Protocol status (sensor)",
   gateway_restart: "Gateway restart (aldes_usb: button Restart)",
   household: "Household composition (aldes_usb ≥ 0.6.1)",

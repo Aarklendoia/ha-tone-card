@@ -51,6 +51,8 @@ const states = Object.fromEntries([
   // #halted : envoi incertain, la passerelle attend un redémarrage (aldes_usb ≥ 0.6.0).
   s("sensor.aldes_protocol_status", location.hash.includes("halted") ? "tx_halted_restart_required" : "ready", {}),
   s("button.aldes_restart", "unknown", {}),
+  // #clock : horloge de la PAC décalée de plus de 2 min (aldes_usb ≥ 0.8.0).
+  s("binary_sensor.aldes_clock_out_of_sync", location.hash.includes("clock") ? "on" : "off", { device_class: "problem" }),
   s("sensor.aldes_household_composition", "4", {}),
   // Rapport en cours (aldes_usb ≥ 0.5.2) : #idle pour un suivi technique arrêté, mesures gardées en grisé.
   s("sensor.aldes_active_report", location.hash.includes("idle") ? "0x21" : "0x24", {}),
@@ -122,7 +124,7 @@ const log = (...a) => (document.getElementById("log").textContent += a.join(" ")
 const cards = [];
 // Registres : depuis aldes_usb 0.7.0, l'équipement est un sous-appareil relié à la passerelle (version du firmware).
 // #oldfw et #newfw simulent un firmware hors de la série suivie par la carte.
-const FW = location.hash.includes("oldfw") ? "0.6.1" : location.hash.includes("newfw") ? "0.8.0" : "0.7.0";
+const FW = location.hash.includes("oldfw") ? "0.6.1" : location.hash.includes("newfw") ? "0.9.0" : "0.8.0";
 const devices = {
   aldes_gw: { id: "aldes_gw", manufacturer: "guix77", sw_version: `${FW} (ESPHome 2026.11.0)` },
   aldes_eq: { id: "aldes_eq", via_device_id: "aldes_gw" },
@@ -210,7 +212,7 @@ const hass = () => ({
 const CONFIGS = [
   {
     type: "custom:tone-card", name: "PAC maison", model: "aquaair", variant: "reversible", power: 5,
-    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", heating_setback: "sensor.aldes_active_heating_setback", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status", gateway_restart: "button.aldes_restart",
+    air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", heating_setback: "sensor.aldes_active_heating_setback", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status", gateway_restart: "button.aldes_restart", clock_out_of_sync: "binary_sensor.aldes_clock_out_of_sync",
     dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level", household: "sensor.aldes_household_composition",
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },

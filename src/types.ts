@@ -145,6 +145,8 @@ export interface ToneCardConfig {
   /** Santé de la passerelle (aldes_usb : binary_sensor data_available, sensor protocol_status). */
   data_available?: string;
   gateway_status?: string;
+  /** Horloge de la PAC décalée de plus de 2 min (aldes_usb ≥ 0.8.0 : binary_sensor « Clock out of sync »). */
+  clock_out_of_sync?: string;
   /** Bouton de redémarrage de la passerelle (aldes_usb ≥ 0.6.0 : button « Restart »).
    *  Proposé dans l'alerte « redémarrage requis » (protocol_status tx_halted_restart_required). */
   gateway_restart?: string;
