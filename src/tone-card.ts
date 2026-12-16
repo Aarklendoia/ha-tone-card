@@ -180,6 +180,7 @@ export class ToneCard extends LitElement {
       dhw_backup_heater: find("binary_sensor", "resistance_appoint"),
       dhw_force_60: find("switch", "forcage_60"),
       household: find("sensor", "household_composition"),
+      dhw_heating: find("binary_sensor", "dhw_heating"),
       energy: prune(sum("energy")),
       cost: prune(sum("cost")),
       vacation: prune({
@@ -427,7 +428,7 @@ export class ToneCard extends LitElement {
     const ids = [
       c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.gateway_restart, c.clock_out_of_sync, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
       ...Object.values(c.programs ?? {}),
-      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60, c.household,
+      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60, c.household, c.dhw_heating,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
       ...Object.values(c.technical ?? {}),
@@ -1281,6 +1282,12 @@ export class ToneCard extends LitElement {
       ...[c.dhw_temperature_top, c.dhw_temperature_bottom].map((id) => Number(this._st(id)?.state)).filter(Number.isFinite),
     );
     const status = [
+      // aldes_usb ≥ 0.8.0 (expérimental) : inconnu hors suivi technique, la pastille n'apparaît alors pas.
+      this._st(c.dhw_heating)?.state === "on"
+        ? html`<span class="chip dhw" title=${t("dhw_heating_hint")} @click=${() => this._moreInfo(c.dhw_heating)}>
+            <ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw_heating")}
+          </span>`
+        : undefined,
       hottest >= DHW_SAFETY_WARN
         ? html`<span class="chip alert" title=${t("dhw_safety_hint")} @click=${() => this._moreInfo(c.dhw_temperature_top)}>
             <ha-icon icon="mdi:thermometer-alert"></ha-icon>${t("dhw_safety")} ${Math.round(hottest)}°
