@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.20.0...v0.21.0) (2026-12-16)
+
+
+### Features
+
+* show when the heat pump is heating water ([#64](https://github.com/Aarklendoia/ha-tone-card/issues/64)) ([7ef055b](https://github.com/Aarklendoia/ha-tone-card/commit/7ef055b0608e68f9afd6c1885bd21df671f31c72))
+
 ## [0.20.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.19.0...v0.20.0) (2026-12-16)
 
 
