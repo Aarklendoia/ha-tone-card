@@ -54,6 +54,8 @@ const states = Object.fromEntries([
   // #clock : horloge de la PAC décalée de plus de 2 min (aldes_usb ≥ 0.8.0).
   s("binary_sensor.aldes_clock_out_of_sync", location.hash.includes("clock") ? "on" : "off", { device_class: "problem" }),
   s("sensor.aldes_household_composition", "4", {}),
+  // Chauffe ECS (aldes_usb ≥ 0.8.0, expérimental) : inconnue hors suivi technique (#idle).
+  s("binary_sensor.aldes_dhw_heating", location.hash.includes("idle") ? "unknown" : "on", {}),
   // Rapport en cours (aldes_usb ≥ 0.5.2) : #idle pour un suivi technique arrêté, mesures gardées en grisé.
   s("sensor.aldes_active_report", location.hash.includes("idle") ? "0x21" : "0x24", {}),
   s("sensor.aldes_compressor_frequency", 42, { unit_of_measurement: "Hz" }),
@@ -213,7 +215,7 @@ const CONFIGS = [
   {
     type: "custom:tone-card", name: "PAC maison", model: "aquaair", variant: "reversible", power: 5,
     air_mode: "select.aldes_global_air_mode", outdoor_temperature: "sensor.outdoor", power_sensor: "sensor.pac_puissance", last_message: "sensor.aldes_last_message", heating_setback: "sensor.aldes_active_heating_setback", data_available: "binary_sensor.aldes_data_available", gateway_status: "sensor.aldes_protocol_status", gateway_restart: "button.aldes_restart", clock_out_of_sync: "binary_sensor.aldes_clock_out_of_sync",
-    dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level", household: "sensor.aldes_household_composition",
+    dhw_mode: "select.aldes_dhw_mode", dhw_level: "sensor.aldes_dhw_level", household: "sensor.aldes_household_composition", dhw_heating: "binary_sensor.aldes_dhw_heating",
     energy: { heating: "sensor.aldes_heating_energy", cooling: "sensor.aldes_cooling_energy", dhw: "sensor.aldes_dhw_energy", total: "sensor.aldes_total_energy" },
     cost: { heating: "sensor.aldes_heating_cost", cooling: "sensor.aldes_cooling_cost", dhw: "sensor.aldes_dhw_cost", total: "sensor.aldes_total_cost" },
     vacation: { departure: "sensor.aldes_vacation_departure", return: "sensor.aldes_vacation_return", clear: "button.aldes_clear_vacation", departure_input: "datetime.aldes_vacation_departure_draft", return_input: "datetime.aldes_vacation_return_draft", program: "button.aldes_program_vacation" },

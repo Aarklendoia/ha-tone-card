@@ -165,6 +165,9 @@ export interface ToneCardConfig {
   dhw_force_60?: string;
   /** Composition du foyer réglée dans la PAC (aldes_usb ≥ 0.6.1 AquaAIR : « Household composition », 2 à 5+ personnes). */
   household?: string;
+  /** Production d'eau chaude en cours (aldes_usb ≥ 0.8.0 AquaAIR, paquet développeur, expérimental : binary_sensor
+   *  « DHW heating », publié seulement pendant le suivi technique). */
+  dhw_heating?: string;
   energy?: EnergyConfig;
   cost?: EnergyConfig;
   vacation?: VacationConfig;
