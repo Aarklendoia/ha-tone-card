@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.19.0...v0.20.0) (2026-12-16)
+
+
+### Features
+
+* support aldes_usb 0.8.0 and warn when the heat pump clock is out of sync ([#62](https://github.com/Aarklendoia/ha-tone-card/issues/62)) ([bd97798](https://github.com/Aarklendoia/ha-tone-card/commit/bd97798e7a2d02a1b5edfbf32bff0453c1c61744))
+
 ## [0.19.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.2...v0.19.0) (2026-12-15)
 
 
