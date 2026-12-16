@@ -55,7 +55,7 @@ const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
  * Série d'aldes_usb que suit cette version de la carte (noms d'entités, appareils). En 0.x, chaque version mineure
  * peut casser la compatibilité : une autre série déclenche un avertissement.
  */
-const FIRMWARE_SERIES: [number, number] = [0, 7];
+const FIRMWARE_SERIES: [number, number] = [0, 8];
 /** Erreur qui attend un redémarrage explicite de la passerelle avant toute nouvelle commande. */
 const GATEWAY_RESTART_REQUIRED = "tx_halted_restart_required";
 
