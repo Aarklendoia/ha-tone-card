@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.21.0...v0.22.0) (2026-12-17)
+
+
+### Features
+
+* fill in empty editor fields from the gateway's entities ([#66](https://github.com/Aarklendoia/ha-tone-card/issues/66)) ([27efd18](https://github.com/Aarklendoia/ha-tone-card/commit/27efd18c3416f602a28bbbb67ec63db3f7f2d42e))
+
 ## [0.21.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.20.0...v0.21.0) (2026-12-16)
 
 
