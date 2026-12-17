@@ -7,6 +7,30 @@ const fire = (el: HTMLElement, config: ToneCardConfig) =>
 
 const entity = (name: string, domain: string | string[]) => ({ name, selector: { entity: { domain } } });
 
+const empty = (v: unknown) => v === undefined || v === null || v === "";
+
+/** Ajoute à config ce que found apporte pour les champs vides, sous-objets compris ; compte les ajouts. */
+function fillMissing(config: Record<string, any>, found: Record<string, any>): [Record<string, any>, number] {
+  let added = 0;
+  const out = { ...config };
+  for (const [key, value] of Object.entries(found)) {
+    if (empty(value)) continue;
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const current = out[key];
+      if (current !== undefined && (typeof current !== "object" || Array.isArray(current))) continue;
+      const [merged, n] = fillMissing(current ?? {}, value);
+      if (n) [out[key], added] = [merged, added + n];
+    } else if (Array.isArray(value)) {
+      // Les pièces : seulement si la carte n'en a aucune.
+      if (!out[key]?.length && value.length) [out[key], added] = [value, added + value.length];
+    } else if (empty(out[key])) {
+      out[key] = value;
+      added++;
+    }
+  }
+  return [out, added];
+}
+
 const MAIN_SCHEMA = (aqua: boolean, L: Record<string, string>) => [
   { name: "name", selector: { text: {} } },
   {
@@ -286,6 +310,10 @@ const LABELS_FR = {
   room_down: "Descendre",
   room_remove: "Supprimer",
   room_add: "Ajouter une pièce",
+  autofill: "Compléter automatiquement",
+  autofill_hint: "Cherche les entités de la passerelle pour les champs vides, sans toucher aux autres.",
+  autofill_done: "champ(s) complété(s)",
+  autofill_none: "Rien à compléter : aucune autre entité reconnue.",
 };
 
 /** Libellés de l'éditeur en anglais : mêmes clés que LABELS_FR, vérifiées par TypeScript. */
@@ -402,6 +430,10 @@ const LABELS_EN: Record<keyof typeof LABELS_FR, string> = {
   room_down: "Move down",
   room_remove: "Remove",
   room_add: "Add a room",
+  autofill: "Fill in automatically",
+  autofill_hint: "Looks for the gateway's entities for the empty fields, leaving the others alone.",
+  autofill_done: "field(s) filled in",
+  autofill_none: "Nothing to fill in: no other entity recognised.",
 };
 
 /** Même règle que la carte : français si Home Assistant est en français, anglais sinon. */
@@ -411,6 +443,7 @@ const editorLabels = (lang?: string): Record<string, string> => (lang?.startsWit
 export class ToneCardEditor extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private _config?: ToneCardConfig;
+  @state() private _autofillNote?: string;
 
   setConfig(config: ToneCardConfig) {
     this._config = config;
@@ -447,6 +480,16 @@ export class ToneCardEditor extends LitElement {
     fire(this, { ...this._config!, rooms });
   }
 
+  private _autofill() {
+    const card = customElements.get("tone-card") as unknown as { getStubConfig(h: HomeAssistant): Partial<ToneCardConfig> };
+    // model et variant ont toujours une valeur détectée : ils ne remplacent jamais un choix, même vide.
+    const { model, variant, ...found } = card.getStubConfig(this.hass!);
+    const [config, added] = fillMissing(this._config!, found);
+    const L = this._labels;
+    this._autofillNote = added ? `${added} ${L.autofill_done}` : L.autofill_none;
+    if (added) fire(this, config as ToneCardConfig);
+  }
+
   private _add() {
     fire(this, { ...this._config!, rooms: [...(this._config!.rooms ?? []), {}] });
   }
@@ -465,6 +508,10 @@ export class ToneCardEditor extends LitElement {
     const rooms = this._config.rooms ?? [];
     const L = this._labels;
     return html`
+      <div class="autofill">
+        <button class="add" @click=${this._autofill}><ha-icon icon="mdi:auto-fix"></ha-icon> ${L.autofill}</button>
+        <span>${this._autofillNote ?? L.autofill_hint}</span>
+      </div>
       <ha-form
         .hass=${this.hass}
         .data=${data}
@@ -505,6 +552,17 @@ export class ToneCardEditor extends LitElement {
   }
 
   static styles = css`
+    .autofill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      color: var(--secondary-text-color);
+      font-size: 0.9em;
+    }
+    .autofill .add {
+      flex: none;
+    }
     h3 {
       margin: 24px 0 8px;
       font-weight: 500;
