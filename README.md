@@ -42,42 +42,46 @@ Pour construire le fichier vous-même : `npm ci && npm run build` (→ `dist/ton
 
 ## Exemple : aldes_usb (AquaAIR)
 
+Depuis aldes_usb 0.7.0, la passerelle crée deux appareils dans Home Assistant : l'équipement Aldes (*T.One AquaAIR* ou *T.One AIR* : modes, pièces, eau chaude, énergie, mesures) et la passerelle elle-même (*Aldes Gateway* : *Last message*, *Data available*, *Protocol status*, *Restart*, rapports 0x21, 0x23 et 0x24). Leurs entités n'ont donc pas le même préfixe. La configuration automatique les retrouve sur les deux appareils. Lors d'une mise à jour depuis une version antérieure, Home Assistant conserve en principe les identifiants existants, et la carte n'a rien à changer. Ses exemples ci-dessous correspondent à une nouvelle installation. Si des entités de la carte deviennent indisponibles, réassociez-les, ou supprimez la carte et ajoutez-la de nouveau pour profiter de la détection.
+
 ```yaml
 type: custom:tone-card
 name: PAC maison
 model: aquaair          # air | aquaair
 variant: reversible     # reversible | heating
 power: 5                # 4 | 5 | 6 | 8 (8 kW : AIR uniquement)
-air_mode: select.aldes_tone_aquaair_global_air_mode
+air_mode: select.t_one_aquaair_global_air_mode
 outdoor_temperature: sensor.exterieur
-last_message: sensor.aldes_tone_aquaair_last_message
-data_available: binary_sensor.aldes_tone_aquaair_data_available
-gateway_status: sensor.aldes_tone_aquaair_protocol_status
-dhw_mode: select.aldes_tone_aquaair_dhw_mode
-dhw_level: sensor.aldes_tone_aquaair_dhw_level
+last_message: sensor.aldes_gateway_last_message
+data_available: binary_sensor.aldes_gateway_data_available
+gateway_status: sensor.aldes_gateway_protocol_status
+gateway_restart: button.aldes_gateway_restart
+dhw_mode: select.t_one_aquaair_dhw_mode
+dhw_level: sensor.t_one_aquaair_dhw_level
+household: sensor.t_one_aquaair_household_composition
 energy:
-  heating: sensor.aldes_tone_aquaair_heating_energy
-  cooling: sensor.aldes_tone_aquaair_cooling_energy
-  dhw: sensor.aldes_tone_aquaair_dhw_energy
-  total: sensor.aldes_tone_aquaair_total_energy
+  heating: sensor.t_one_aquaair_heating_energy
+  cooling: sensor.t_one_aquaair_cooling_energy
+  dhw: sensor.t_one_aquaair_dhw_energy
+  total: sensor.t_one_aquaair_total_energy
 cost:
-  heating: sensor.aldes_tone_aquaair_heating_cost
-  cooling: sensor.aldes_tone_aquaair_cooling_cost
-  dhw: sensor.aldes_tone_aquaair_dhw_cost
-  total: sensor.aldes_tone_aquaair_total_cost
+  heating: sensor.t_one_aquaair_heating_cost
+  cooling: sensor.t_one_aquaair_cooling_cost
+  dhw: sensor.t_one_aquaair_dhw_cost
+  total: sensor.t_one_aquaair_total_cost
 vacation:
-  departure: sensor.aldes_tone_aquaair_vacation_departure
-  return: sensor.aldes_tone_aquaair_vacation_return
-  clear: button.aldes_tone_aquaair_clear_vacation
-  departure_input: datetime.aldes_tone_aquaair_vacation_departure_draft
-  return_input: datetime.aldes_tone_aquaair_vacation_return_draft
-  program: button.aldes_tone_aquaair_program_vacation
+  departure: sensor.t_one_aquaair_vacation_departure
+  return: sensor.t_one_aquaair_vacation_return
+  clear: button.t_one_aquaair_clear_vacation
+  departure_input: datetime.t_one_aquaair_vacation_departure_draft
+  return_input: datetime.t_one_aquaair_vacation_return_draft
+  program: button.t_one_aquaair_program_vacation
 rooms:
   - name: Séjour
     icon: mdi:sofa-outline
-    climate: climate.aldes_tone_aquaair_k1
+    climate: climate.t_one_aquaair_k1
   - name: Chambre
-    climate: climate.aldes_tone_aquaair_k2
+    climate: climate.t_one_aquaair_k2
 ```
 
 ## Exemple : TOUG
@@ -113,10 +117,13 @@ rooms:
 | `outdoor_fault`, `compressor_protection` | TOUG uniquement : « Défaut unité extérieure » (pastille rouge avec le code) et « Protection compresseur » (pastille orange). Les codes sont bruts (hexadécimal) ; `0000` ne déclenche rien. |
 | `faults`, `filter`, `defrost` | Alertes de la PAC dans l'en-tête (entités TOUG « Défauts », « État Filtre », « Etat dégivrage ») : codes de défaut, filtre à surveiller (Moyen) ou à changer (Mauvais), dégivrage en cours. |
 | `message_timeout` | Minutes pendant lesquelles le dernier message de la passerelle reste affiché après son arrivée (`10` par défaut, `0` pour le garder). |
-| `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (USB, stockage, reprise bloquée) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
+| `data_available`, `gateway_status` | Santé de la passerelle (aldes_usb : `binary_sensor` *Data available* et `sensor` *Protocol status*, détectés automatiquement). Une pastille rouge apparaît seulement en cas de problème : passerelle hors ligne, erreur durable (redémarrage requis, liaison PAC perdue, stockage, acquisition suspendue ; erreurs USB des versions ≤ 0.5.2 et reprise bloquée des versions ≤ 0.4.1) ou plus de données fraîches de la PAC (« Passerelle muette »). Les états transitoires, pendant une commande, ne sont pas signalés. |
+| *(automatique)* | Version du firmware aldes_usb, lue sur l'appareil passerelle de Home Assistant. Cette version de la carte suit la série 0.8 d'aldes_usb ; tant que le projet est en 0.x, chaque version mineure peut renommer ou déplacer des entités. Une pastille orange « aldes_usb 0.7.0 : trop ancien » ou « … : trop récent » apparaît dans l'en-tête quand le firmware sort de cette série : mettez alors à jour la passerelle ou la carte. Rien n'est affiché avec la TOUG ou quand la version est inconnue. |
+| `gateway_restart` | Bouton *Restart* de la passerelle (aldes_usb ≥ 0.6.0, détecté automatiquement). Quand un envoi vers la PAC est resté incertain (`tx_halted_restart_required`), la passerelle refuse toute commande jusqu'à son redémarrage : l'alerte « Redémarrage requis » propose alors « Redémarrer », après confirmation (vérifiez d'abord les réglages de la PAC). |
+| `clock_out_of_sync` | Horloge de la PAC décalée (aldes_usb ≥ 0.8.0 : `binary_sensor` *Clock out of sync*, détecté automatiquement). Une pastille orange « Horloge PAC décalée » apparaît dans l'en-tête quand l'horloge de la PAC s'écarte de plus de 2 minutes de l'heure de la passerelle : les programmes et les vacances se décalent alors d'autant. Remettez la PAC à l'heure depuis la télécommande. |
 | `power_sensor` | Puissance électrique (W), affichée en pastille et en courbe des dernières 24 h. La courbe lit les statistiques du recorder (moyennes sur 5 min), ou l'historique si le capteur n'a pas de `state_class`. |
 | `dhw_mode`, `dhw_level`, `dhw_temperature_top`, `dhw_temperature_bottom` | Eau chaude (AquaAIR). La jauge `dhw_level` s'affiche en pourcentage, ou en cinq niveaux quand son unité est « /5 » (aldes_usb ≥ 0.5.2) : 1 est le ballon vide, 5 le ballon plein, et 2 à 4 donnent 25, 50 et 75 %, avec une graduation par quart. Le niveau brut reste visible au survol. |
-| `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. |
+| `energy.*`, `cost.*` | Clés `heating`, `cooling`, `dhw`, `total`. Depuis aldes_usb 0.8.0, les capteurs de coût sont désactivés par défaut hors mode développeur (une passerelle mise à jour garde leur état actuel) : pour afficher les coûts, activez-les dans Home Assistant puis renseignez-les dans la carte. |
 | `programs.refresh` | Bouton qui redemande les plannings à la PAC (aldes_usb : « Report: Weekly schedules (0x23) », du paquet développeur, détecté automatiquement). aldes_usb oublie les plannings à chaque redémarrage de la passerelle, mise à jour comprise : la section Programmes indique alors « Non lus » et propose de les relire. |
 | `programs.edit_action` | Action qui écrit un programme ; un crayon apparaît alors sur chaque grille. On touche ou glisse sur les heures pour les basculer, puis Envoyer appelle l'action avec `prog` (A à D) et `dataset` (56 caractères hexadécimaux, format de la télécommande). TOUG : `esphome.<nœud>_change_prog`. aldes_usb ne sait pas encore écrire les programmes. |
 | `vacation.frost_protection` | Interrupteur hors-gel (TOUG : switch « Hors-gel », des vacances sans date de retour). Une ligne du bandeau Vacances l'active ou le désactive. |
@@ -126,7 +133,9 @@ rooms:
 | `vacation.departure_input`, `vacation.return_input`, `vacation.program` | Programmation des vacances : la carte écrit les dates saisies dans les deux entités `datetime`, puis appuie sur le bouton `program` s'il est configuré. aldes_usb : `vacation_departure_draft`, `vacation_return_draft` et `program_vacation`, détectés automatiquement. Le départ doit être dans le futur et le retour après le départ. Sans ces entités, le bandeau n'apparaît que si des dates sont définies. |
 | `rooms[]` | `name`, `icon`, `climate`, `temperature`, `humidity`, `setpoint` (number), `vents` (un ou plusieurs binary_sensor). |
 | `rooms[].vents` | TOUG uniquement, deux sources possibles. « Canal K1a »… : canaux actifs lus par la télécommande, toutes les bouches (à préférer). « Commande K1a »… : 12 V détecté sur l'alimentation de la bouche, 6 bouches au plus et 4 avec le routeur solaire ; les vérins étant thermiques, une bouche sans tension n'est pas forcément fermée. La carte affiche donc « active » ou « au repos ». aldes_usb n'expose pas encore les bouches. |
+| `dhw_heating` | Production d'eau chaude en cours (aldes_usb ≥ 0.8.0, AquaAIR : `binary_sensor` *DHW heating*, détecté automatiquement). Pastille « Chauffe en cours » dans la section Eau chaude. Indicateur expérimental du paquet développeur : la passerelle ne le publie que pendant le suivi technique (rapport 0x24), et la pastille n'apparaît pas en dehors. |
 | `dhw_backup_heater`, `dhw_force_60` | Routeur solaire ECS, TOUG uniquement (montage `toug_aquaair_routeur`) : `binary_sensor` « Résistance appoint » (la PAC demande l'appoint, le routeur passe à 100 %) et `switch` « Forçage 60° » (ballon au-delà de 60 °C, sondes simulées). Pastilles « Appoint en cours » et « Solaire > 60 °C » dans la section Eau chaude, en lecture seule : la TOUG pilote le forçage elle-même. Une alerte « Ballon » apparaît dès 78 °C sur une sonde (sécurité thermique KT°1 à 80 °C). |
+| `household` | Composition du foyer réglée dans la PAC (aldes_usb ≥ 0.6.1, AquaAIR : `sensor` *Household composition*, de « 2 » à « 5+ » personnes), affichée en lecture seule dans la section Eau chaude. L'entité est désactivée par défaut hors mode développeur : activez-la dans Home Assistant. |
 | `dhw_setpoint`, `dhw_volume` | AquaAIR (TOUG) : consigne d'eau chaude réglable par ± 1 °C (number « Consigne ECS ») et volume d'eau chaude restant (« Volume restant ECS »). |
 | `tariffs.peak`, `tariffs.off_peak` | Tarifs de l'énergie réglés dans la PAC, affichés sous les coûts (aldes_usb : `peak_energy_tariff`, `off_peak_energy_tariff` ; TOUG : « Tarif HP » et « Tarif HC », ou « Tarif Kwh » seul dans `peak`). |
 | `technical.*` | Section repliable « Technique » : `compressor_frequency`, `compressor_target_frequency`, `compressor_current`, `compressor_outlet_temperature`, `gas_temperature`, `outside_exchanger_temperature`, `indoor_fan_speed`. Seules les mesures disponibles s'affichent ; aldes_usb ne les reçoit qu'en suivi technique (rapport 0x24). Également `dhw_liquid_temperature` (Th4), `exchanger_bend_temperature` (Th5), `exchanger_capillary_temperature` (Th6) et `dhw_exchanger_pressure` (TOUG, ou aldes_usb ≥ 0.4.3 avec le paquet développeur). AquaAIR avec aldes_usb : `hp_temperature` (≥ 0.4.3) et les vannes trois voies `valve_12_actual_angle`, `valve_12_target_angle`, `valve_14_actual_angle`, `valve_14_target_angle` (≥ 0.5.0), affichées « angle réel / angle visé ». Avec aldes_usb, ces mesures viennent du paquet développeur et ne sont publiées que pendant le suivi technique : `monitoring_start` et `monitoring_stop` (boutons « Report: Switch to technical monitoring (0x24) » et « … normal monitoring (0x21) », détectés automatiquement) ajoutent un bouton pour le lancer, après un avertissement (énergie non relevée, réglages parfois refusés, K1 modifié de 1 °C le temps du retour), puis pour l'arrêter. Hors suivi, la carte affiche en grisé le dernier relevé, avec sa date. Depuis aldes_usb 0.5.2, les mesures gardent leur dernière valeur hors suivi : `active_report` (capteur « Active report », détecté automatiquement) indique alors si le suivi est en cours (`0x24` avec des données fraîches), et son historique date la fin du dernier suivi. Avec les versions précédentes, les mesures passent à « inconnu » et la carte relit leur dernière valeur dans l'historique de Home Assistant (30 jours). La section, comme celle des programmes, n'apparaît pas si le firmware ne fournit pas ces entités (firmware standard sans paquet développeur). La configuration automatique reconnaît les noms d'entités d'aldes_usb 0.4.3 et suivants (`gas_line_th3_temperature`, `outdoor_exchanger_thor1_temperature`, `air_coil_th5_temperature`…) comme les anciens. TOUG uniquement : `expansion_valve_position` (EEV1), `outdoor_fan_level`, `target_airflow`, `target_air_speed`, `target_static_pressure`, `compressor_runtime` (affiché en heures) et `refrigerant_state` (« État du circuit frigo » ; une alerte apparaît dans l'en-tête en « Position Sécurité »). |

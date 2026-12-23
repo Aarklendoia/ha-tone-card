@@ -13,7 +13,7 @@ import { fetchLastValues, type LastReadings } from "./technical-history";
 import { dayRanges, parseSchedule, toDataset, type WeekGrid } from "./schedule";
 import "./editor";
 
-const VERSION = "0.17.0"; // x-release-please-version
+const VERSION = "0.22.0"; // x-release-please-version
 const SETPOINT_DEBOUNCE_MS = 900;
 const POWER_HOURS = 24;
 const POWER_REFRESH_MS = 5 * 60_000;
@@ -24,8 +24,12 @@ const REPORT_WAIT_MS = 180_000;
 const TECH_HISTORY_DAYS = 30;
 /** Clés de TechnicalConfig qui ne sont pas des mesures : boutons du suivi et rapport en cours. */
 const TECH_CONTROLS = new Set(["monitoring_start", "monitoring_stop", "active_report"]);
+/** Temps laissé à la passerelle pour redémarrer avant de reproposer le bouton. */
+const RESTART_WAIT_MS = 60_000;
 /** Rapport du suivi technique d'aldes_usb. */
 const TECH_REPORT = "0x24";
+/** Rapport de fonctionnement normal d'aldes_usb. */
+const NORMAL_REPORT = "0x21";
 /** Alerte ballon : la sécurité thermique KT°1 coupe à 80 °C, la TOUG coupe le routeur avant. */
 const DHW_SAFETY_WARN = 78;
 /** États d'un capteur de défauts qui signifient « aucun défaut ». */
@@ -36,12 +40,24 @@ console.info(`%c T.ONE-CARD %c ${VERSION} `, "color:#fff;background:#52c234;font
 /** États d'erreur durables de protocol_status (aldes_usb) ; les états transitoires ne sont pas signalés. */
 const GATEWAY_ERRORS: Record<string, LocalizeKey> = {
   persistence_error_tx_disabled: "gw_persistence",
+  // aldes_usb ≥ 0.6.0 (USB natif d'ESPHome).
+  tx_halted_restart_required: "gw_tx_halted",
+  link_unavailable: "gw_link",
+  // aldes_usb ≤ 0.5.2 (ancien pilote USB), pour les passerelles pas encore mises à jour.
   usb_restart_budget_exhausted: "gw_usb_exhausted",
   usb_off_restart_pending: "gw_usb_restart",
   usb_not_mounted: "gw_usb_missing",
   acquisition_suspended: "gw_acquisition",
+  // aldes_usb ≤ 0.4.1.
   recovery_blocked: "gw_recovery",
 };
+/**
+ * Série d'aldes_usb que suit cette version de la carte (noms d'entités, appareils). En 0.x, chaque version mineure
+ * peut casser la compatibilité : une autre série déclenche un avertissement.
+ */
+const FIRMWARE_SERIES: [number, number] = [0, 8];
+/** Erreur qui attend un redémarrage explicite de la passerelle avant toute nouvelle commande. */
+const GATEWAY_RESTART_REQUIRED = "tx_halted_restart_required";
 
 const isAvailable = (e?: HassEntity) => !!e && e.state !== "unavailable" && e.state !== "unknown";
 /**
@@ -77,7 +93,13 @@ export class ToneCard extends LitElement {
   @state() private _refreshAt = 0;
   /** Suivi technique : demande en cours (heure) et confirmation affichée avant de le lancer. */
   @state() private _monitorAt = 0;
+  /** last_changed d'« Active report » au moment de la demande : l'attente cesse dès qu'il bouge. */
+  private _monitorFrom?: string;
+  private _refreshFrom?: string;
   @state() private _monitorAsk = false;
+  /** Redémarrage de la passerelle : confirmation affichée, puis heure de la demande. */
+  @state() private _restartAsk = false;
+  @state() private _restartAt = 0;
   /** Dernier relevé technique lu dans l'historique, quand les mesures ne sont plus publiées. */
   @state() private _techLast?: LastReadings;
   private _techLastFor?: string;
@@ -98,12 +120,22 @@ export class ToneCard extends LitElement {
     });
     if (!airMode) return { model: "air", variant: "reversible", rooms: [] };
 
-    // aldes_usb : toutes les entités partagent le préfixe d'object_id et de friendly_name du select.
+    // aldes_usb ≥ 0.7.0 : l'équipement Aldes (select, pièces, mesures) est un sous-appareil relié à la
+    // passerelle (état, redémarrage, rapports). Les deux appareils n'ont pas le même préfixe d'entity_id :
+    // on cherche donc les entités de l'appareil du select et de l'appareil par lequel il passe.
     const objPrefix = airMode.slice("select.".length).replace(/_?(global_air_mode|mode_air)$/, "");
     const namePrefix = String(hass.states[airMode].attributes.friendly_name ?? "").replace(/global air mode$/i, "").trim();
+    const equipment = hass.devices?.[hass.entities?.[airMode]?.device_id ?? ""];
+    const devices = new Set([equipment?.id, equipment?.via_device_id].filter(Boolean));
+    const pool = devices.size
+      ? Object.values(hass.entities ?? {})
+          .filter((e) => e.device_id && devices.has(e.device_id) && e.entity_id in hass.states)
+          .map((e) => e.entity_id)
+      : undefined;
     const find = (domain: string, suffix: string) => {
       const id = `${domain}.${objPrefix}_${suffix}`;
-      return id in hass.states ? id : undefined;
+      if (id in hass.states && (!pool || pool.includes(id))) return id;
+      return pool?.find((p) => p === `${domain}.${suffix}` || (p.startsWith(`${domain}.`) && p.endsWith(`_${suffix}`)));
     };
     const dhwMode = find("select", "dhw_mode");
     const sum = (suffix: string) => ({
@@ -114,11 +146,12 @@ export class ToneCard extends LitElement {
     });
     const prune = <T extends object>(o: T) =>
       Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
-    const rooms = ids
+    const rooms = (pool ?? ids)
       .filter(
         (id) =>
           id.startsWith("climate.") &&
-          (namePrefix ? String(hass.states[id].attributes.friendly_name ?? "").startsWith(namePrefix) : /_k\d/.test(id)),
+          (pool ||
+            (namePrefix ? String(hass.states[id].attributes.friendly_name ?? "").startsWith(namePrefix) : /_k\d/.test(id))),
       )
       .map((climate) => {
         const temp = `sensor.${climate.slice("climate.".length)}_temperature`;
@@ -138,12 +171,16 @@ export class ToneCard extends LitElement {
       compressor_protection: find("sensor", "protection_compresseur"),
       data_available: find("binary_sensor", "data_available"),
       gateway_status: find("sensor", "protocol_status"),
+      clock_out_of_sync: find("binary_sensor", "clock_out_of_sync"),
+      gateway_restart: find("button", "restart"),
       dhw_mode: dhwMode,
       dhw_level: find("sensor", "dhw_level"),
       dhw_temperature_top: find("sensor", "dhw_top_temperature"),
       dhw_temperature_bottom: find("sensor", "dhw_bottom_temperature"),
       dhw_backup_heater: find("binary_sensor", "resistance_appoint"),
       dhw_force_60: find("switch", "forcage_60"),
+      household: find("sensor", "household_composition"),
+      dhw_heating: find("binary_sensor", "dhw_heating"),
       energy: prune(sum("energy")),
       cost: prune(sum("cost")),
       vacation: prune({
@@ -199,8 +236,10 @@ export class ToneCard extends LitElement {
   }
 
   setConfig(config: ToneCardConfig): void {
-    if (!config) throw new Error("Configuration invalide");
-    if (config.rooms && !Array.isArray(config.rooms)) throw new Error("rooms doit être une liste");
+    // setConfig peut précéder hass : on retombe alors sur la langue du navigateur.
+    const t = localizer(this.hass?.locale?.language ?? this.hass?.language ?? navigator.language);
+    if (!config) throw new Error(t("config_invalid"));
+    if (config.rooms && !Array.isArray(config.rooms)) throw new Error(t("config_rooms_list"));
     this._config = {
       model: "air",
       variant: "reversible",
@@ -221,10 +260,18 @@ export class ToneCard extends LitElement {
   }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
-    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt") || changed.has("_monitorAt") || changed.has("_monitorAsk") || changed.has("_techLast")) return true;
+    if (changed.has("_config") || changed.has("_pending") || changed.has("_power") || changed.has("_vacForm") || changed.has("_energy") || changed.has("_energyPeriod") || changed.has("_progEdit") || changed.has("_progSent") || changed.has("_refreshAt") || changed.has("_monitorAt") || changed.has("_monitorAsk") || changed.has("_restartAsk") || changed.has("_restartAt") || changed.has("_techLast")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     if (!old || !this.hass) return true;
     return this._entityIds().some((id) => old.states[id] !== this.hass!.states[id]);
+  }
+
+  protected willUpdate(): void {
+    // Confirmation de redémarrage ouverte alors que l'erreur a disparu : on la referme, pour que la prochaine
+    // erreur reparte du bouton « Redémarrer » au lieu d'afficher directement la confirmation.
+    if (this._restartAsk && this._st(this._config?.gateway_status)?.state !== GATEWAY_RESTART_REQUIRED) {
+      this._restartAsk = false;
+    }
   }
 
   protected updated(): void {
@@ -253,6 +300,23 @@ export class ToneCard extends LitElement {
       const e = this._st(id);
       return isAvailable(e) && !Number.isNaN(Number(e!.state));
     });
+  }
+
+  /** last_changed du capteur « Active report » (aldes_usb), pour repérer un changement de rapport. */
+  private _reportStamp(): string | undefined {
+    return this._st(this._config?.technical?.active_report)?.last_changed;
+  }
+
+  /**
+   * Vrai tant qu'une demande de rapport attend sa réponse. aldes_usb ≥ 0.6 fait l'aller-retour en une vingtaine de
+   * secondes : on s'arrête dès qu'« Active report » change (ou, avec back, revient au rapport normal 0x21).
+   * REPORT_WAIT_MS ne sert plus que de limite si rien ne bouge, et de seule règle sans ce capteur (TOUG).
+   */
+  private _awaitingReport(at: number, from: string | undefined, back = false): boolean {
+    if (Date.now() - at >= REPORT_WAIT_MS) return false;
+    const report = this._st(this._config?.technical?.active_report);
+    if (!isPresent(report) || report!.last_changed === from) return true;
+    return back && report!.state !== NORMAL_REPORT;
   }
 
   /** Hors suivi technique, relit dans l'historique la dernière valeur de chaque mesure. */
@@ -362,9 +426,9 @@ export class ToneCard extends LitElement {
   private _entityIds(): string[] {
     const c = this._config!;
     const ids = [
-      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
+      c.air_mode, c.outdoor_temperature, c.power_sensor, c.valve, c.last_message, c.data_available, c.gateway_status, c.gateway_restart, c.clock_out_of_sync, c.faults, c.filter, c.defrost, c.outdoor_fault, c.compressor_protection, c.heating_setback,
       ...Object.values(c.programs ?? {}),
-      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60,
+      c.dhw_mode, c.dhw_level, c.dhw_temperature_top, c.dhw_temperature_bottom, c.dhw_setpoint, c.dhw_volume, c.dhw_backup_heater, c.dhw_force_60, c.household, c.dhw_heating,
       ...Object.values(c.energy ?? {}), ...Object.values(c.cost ?? {}),
       ...Object.values(c.vacation ?? {}),
       ...Object.values(c.technical ?? {}),
@@ -456,7 +520,7 @@ export class ToneCard extends LitElement {
           <h1>${c.name ?? model}</h1>
           <div class="sub">${c.name ? `${model} · ` : ""}${sub}</div>
           <div class="chips">
-            ${this._renderGatewayAlert()} ${this._renderUnitAlerts()}
+            ${this._renderGatewayAlert()} ${this._renderFirmwareAlert()} ${this._renderUnitAlerts()}
             ${air
               ? html`<span class="chip ${air.kind}" @click=${() => this._moreInfo(c.air_mode)}>
                   <ha-icon .icon=${KIND_ICON[air.kind]}></ha-icon>
@@ -497,17 +561,85 @@ export class ToneCard extends LitElement {
     const data = this._st(c.data_available);
     const status = this._st(c.gateway_status);
     let alert: { text: string; title: string; id: string } | undefined;
+    let restart = false;
     if (data?.state === "unavailable" || status?.state === "unavailable") {
       alert = { text: t("gateway_offline"), title: t("gateway_offline_hint"), id: (data ?? status)!.entity_id };
     } else if (status && status.state in GATEWAY_ERRORS) {
       alert = { text: t(GATEWAY_ERRORS[status.state]), title: status.state, id: status.entity_id };
+      // Le redémarrage n'est proposé que pour cette erreur, jamais avec « Passerelle hors ligne ».
+      restart = status.state === GATEWAY_RESTART_REQUIRED;
     } else if (data?.state === "off") {
       alert = { text: t("gateway_silent"), title: t("gateway_silent_hint"), id: data.entity_id };
     }
     if (!alert) return nothing;
-    return html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
+    const chip = html`<span class="chip alert" title=${alert.title} @click=${() => this._moreInfo(alert!.id)}>
       <ha-icon icon="mdi:alert-circle-outline"></ha-icon>${alert.text}
     </span>`;
+    return restart ? html`${chip}${this._renderRestart()}` : chip;
+  }
+
+  /** Version d'aldes_usb lue dans le registre des appareils (sw_version « 0.7.0 (ESPHome 2026.11.0) »). */
+  private _firmware(): { version: string; major: number; minor: number } | undefined {
+    const c = this._config!;
+    const h = this.hass;
+    if (!h?.entities || !h.devices) return undefined;
+    // Les entités de la passerelle sont sur son appareil ; depuis 0.7.0, le select est sur l'équipement, relié à elle.
+    const gwEntity = [c.gateway_status, c.data_available, c.last_message].find((id) => id && h.entities![id]?.device_id);
+    let device = gwEntity ? h.devices[h.entities[gwEntity]!.device_id!] : undefined;
+    if (!device && c.air_mode) {
+      const own = h.devices[h.entities[c.air_mode]?.device_id ?? ""];
+      device = own?.via_device_id ? h.devices[own.via_device_id] : own;
+    }
+    if (device?.manufacturer !== "guix77") return undefined;
+    const m = /^(\d+)\.(\d+)\.\d+/.exec(device.sw_version ?? "");
+    return m ? { version: m[0], major: +m[1], minor: +m[2] } : undefined;
+  }
+
+  /** Pastille quand le firmware aldes_usb n'est pas de la série que suit la carte. */
+  private _renderFirmwareAlert() {
+    const fw = this._firmware();
+    if (!fw) return nothing;
+    const [major, minor] = FIRMWARE_SERIES;
+    const cmp = fw.major - major || fw.minor - minor;
+    if (cmp === 0) return nothing;
+    const t = this._t;
+    const series = `${major}.${minor}`;
+    const old = cmp < 0;
+    return html`<span
+      class="chip warn"
+      title=${`${t(old ? "fw_update_gateway" : "fw_update_card")} ${series}.`}
+      @click=${() => this._moreInfo(this._config!.gateway_status ?? this._config!.air_mode)}
+    >
+      <ha-icon icon="mdi:chip"></ha-icon>aldes_usb ${fw.version} : ${t(old ? "fw_too_old" : "fw_too_new")}
+    </span>`;
+  }
+
+  /**
+   * Bouton « Redémarrer » de l'alerte tx_halted_restart_required (aldes_usb ≥ 0.6.0) : un envoi à la PAC est resté
+   * incertain, la passerelle bloque les commandes jusqu'au redémarrage. On demande de vérifier les réglages avant.
+   */
+  private _renderRestart() {
+    const id = this._config!.gateway_restart;
+    // Un bouton n'a pas d'état avant son premier appui (« unknown ») : seule l'absence compte.
+    if (!id || !isPresent(this._st(id))) return nothing;
+    const t = this._t;
+    if (Date.now() - this._restartAt < RESTART_WAIT_MS) {
+      return html`<span class="chip"><ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart_requested")}</span>`;
+    }
+    if (!this._restartAsk) {
+      return html`<span class="chip alert" title=${t("gw_restart_hint")} @click=${() => (this._restartAsk = true)}>
+        <ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart")}
+      </span>`;
+    }
+    const press = () => {
+      this._restartAsk = false;
+      this._restartAt = Date.now();
+      this._call("button", "press", id).catch(() => (this._restartAt = 0));
+      setTimeout(() => this.requestUpdate(), RESTART_WAIT_MS);
+    };
+    return html`<span class="chip warn static" title=${t("gw_restart_hint")}>${t("gw_restart_confirm")}</span>
+      <span class="chip clickable" @click=${() => (this._restartAsk = false)}>${t("close")}</span>
+      <span class="chip alert" @click=${press}><ha-icon icon="mdi:restart"></ha-icon>${t("gw_restart")}</span>`;
   }
 
   /** Réduit de chauffage appliqué par la PAC (Éco, plage Éco d'un programme). */
@@ -556,6 +688,12 @@ export class ToneCard extends LitElement {
     if (isAvailable(refrigerant) && /s[ée]curit[ée]|safety/i.test(refrigerant!.state)) {
       chips.push(html`<span class="chip alert" title=${refrigerant!.state} @click=${() => this._moreInfo(c.technical?.refrigerant_state)}>
         <ha-icon icon="mdi:pipe-valve"></ha-icon>${t("refrigerant_safety")}
+      </span>`);
+    }
+    // aldes_usb ≥ 0.8.0 : écart de plus de 2 min entre l'horloge de la PAC et l'heure de la passerelle.
+    if (this._st(c.clock_out_of_sync)?.state === "on") {
+      chips.push(html`<span class="chip warn" title=${t("clock_out_of_sync_hint")} @click=${() => this._moreInfo(c.clock_out_of_sync)}>
+        <ha-icon icon="mdi:clock-alert-outline"></ha-icon>${t("clock_out_of_sync")}
       </span>`);
     }
     if (this._st(c.defrost)?.state === "on") {
@@ -669,7 +807,7 @@ export class ToneCard extends LitElement {
     // (mise à jour comprise) et ne reviennent qu'à la demande du rapport 0x23. On le dit au lieu de masquer la section.
     const refresh = c.programs?.refresh;
     const canRefresh = !!refresh && isPresent(this._st(refresh));
-    const refreshing = canRefresh && Date.now() - this._refreshAt < REPORT_WAIT_MS;
+    const refreshing = canRefresh && this._awaitingReport(this._refreshAt, this._refreshFrom, true);
     if (!keys.length) {
       return html`<details class="programs-details">
         <summary><ha-icon class="chevron" icon="mdi:chevron-right"></ha-icon>${t("programs")}
@@ -774,9 +912,10 @@ export class ToneCard extends LitElement {
     const start = isPresent(this._st(tech.monitoring_start)) ? tech.monitoring_start : undefined;
     const stop = isPresent(this._st(tech.monitoring_stop)) ? tech.monitoring_stop : undefined;
     if (!start && !stop) return nothing;
-    const waiting = Date.now() - this._monitorAt < REPORT_WAIT_MS;
+    const waiting = this._awaitingReport(this._monitorAt, this._monitorFrom);
     const press = (id: string) => {
       this._monitorAsk = false;
+      this._monitorFrom = this._reportStamp();
       this._monitorAt = Date.now();
       this._call("button", "press", id).catch(() => (this._monitorAt = 0));
       setTimeout(() => this.requestUpdate(), REPORT_WAIT_MS);
@@ -807,10 +946,11 @@ export class ToneCard extends LitElement {
   }
 
   private _refreshPrograms(id: string): void {
+    this._refreshFrom = this._reportStamp();
     this._refreshAt = Date.now();
     this._call("button", "press", id).catch(() => (this._refreshAt = 0));
     this.requestUpdate();
-    // Réaffiche le bouton une fois le délai d'observation de la passerelle (180 s) écoulé.
+    // Réaffiche le bouton au plus tard une fois le délai d'observation de la passerelle (180 s) écoulé.
     setTimeout(() => this.requestUpdate(), REPORT_WAIT_MS);
   }
 
@@ -1129,6 +1269,9 @@ export class ToneCard extends LitElement {
     const top = this._fmt(c.dhw_temperature_top, 0);
     const bottom = this._fmt(c.dhw_temperature_bottom, 0);
     const volume = this._fmt(c.dhw_volume, 0);
+    // Composition du foyer (aldes_usb ≥ 0.6.1) : réglage de la PAC en lecture seule, « 2 » à « 5+ » personnes.
+    const householdEntity = this._st(c.household);
+    const household = isAvailable(householdEntity) ? `${householdEntity!.state} ${t("household_people")}` : undefined;
     // Consigne ECS (TOUG : number « Consigne ECS », 7 à 61 °C) réglée par pas de 1 °C.
     const spEntity = this._st(c.dhw_setpoint);
     const spId = c.dhw_setpoint;
@@ -1142,6 +1285,12 @@ export class ToneCard extends LitElement {
       ...[c.dhw_temperature_top, c.dhw_temperature_bottom].map((id) => Number(this._st(id)?.state)).filter(Number.isFinite),
     );
     const status = [
+      // aldes_usb ≥ 0.8.0 (expérimental) : inconnu hors suivi technique, la pastille n'apparaît alors pas.
+      this._st(c.dhw_heating)?.state === "on"
+        ? html`<span class="chip dhw" title=${t("dhw_heating_hint")} @click=${() => this._moreInfo(c.dhw_heating)}>
+            <ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw_heating")}
+          </span>`
+        : undefined,
       hottest >= DHW_SAFETY_WARN
         ? html`<span class="chip alert" title=${t("dhw_safety_hint")} @click=${() => this._moreInfo(c.dhw_temperature_top)}>
             <ha-icon icon="mdi:thermometer-alert"></ha-icon>${t("dhw_safety")} ${Math.round(hottest)}°
@@ -1175,9 +1324,12 @@ export class ToneCard extends LitElement {
                 </div>`
               : nothing}
             ${status.length ? html`<div class="chips">${status}</div>` : nothing}
-            ${volume || spEntity
+            ${volume || spEntity || household
               ? html`<div class="dhw-temps">
                   ${volume ? html`<span @click=${() => this._moreInfo(c.dhw_volume)}>${t("dhw_volume")} <b>${volume}</b></span>` : nothing}
+                  ${household
+                    ? html`<span title=${t("household_hint")} @click=${() => this._moreInfo(c.household)}>${t("household")} <b>${household}</b></span>`
+                    : nothing}
                   ${spEntity
                     ? html`<span class="dhw-setpoint">
                         ${t("setpoint")}
@@ -1430,7 +1582,7 @@ export class ToneCard extends LitElement {
   private _renderSpecs() {
     const c = this._config!;
     const t = this._t;
-    const common = getCommonSpecs(c.model!, c.variant!);
+    const common = getCommonSpecs(c.model!, c.variant!, this.hass?.locale?.language ?? this.hass?.language);
     const s = c.power ? getSpecs(c.model!, c.power as TonePower) : undefined;
     const rev = c.variant === "reversible";
     const row = (label: string, value: unknown) =>
@@ -1494,6 +1646,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "tone-card",
   name: "Aldes T.One",
-  description: "Pilotage des PAC Aldes T.One AIR / AquaAIR : modes, pièces, bouches, eau chaude, énergie.",
+  // Enregistrée au chargement, avant hass : langue de la page (réglée par Home Assistant), sinon du navigateur.
+  description: localizer(document.documentElement.lang || navigator.language)("card_description"),
   preview: true,
 });

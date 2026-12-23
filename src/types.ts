@@ -12,6 +12,12 @@ export interface HomeAssistant {
   locale?: { language: string };
   themes?: { darkMode?: boolean };
   services?: Record<string, Record<string, unknown>>;
+  /** Registres d'entités et d'appareils fournis par le frontend (sous-ensemble). */
+  entities?: Record<string, { entity_id: string; device_id?: string | null }>;
+  devices?: Record<
+    string,
+    { id: string; via_device_id?: string | null; manufacturer?: string | null; sw_version?: string | null }
+  >;
   callService(
     domain: string,
     service: string,
@@ -139,6 +145,11 @@ export interface ToneCardConfig {
   /** Santé de la passerelle (aldes_usb : binary_sensor data_available, sensor protocol_status). */
   data_available?: string;
   gateway_status?: string;
+  /** Horloge de la PAC décalée de plus de 2 min (aldes_usb ≥ 0.8.0 : binary_sensor « Clock out of sync »). */
+  clock_out_of_sync?: string;
+  /** Bouton de redémarrage de la passerelle (aldes_usb ≥ 0.6.0 : button « Restart »).
+   *  Proposé dans l'alerte « redémarrage requis » (protocol_status tx_halted_restart_required). */
+  gateway_restart?: string;
   dhw_mode?: string;
   /** Jauge ECS : pourcentage, ou niveau 1 à 5 (unité « /5 », aldes_usb ≥ 0.5.2). */
   dhw_level?: string;
@@ -152,6 +163,11 @@ export interface ToneCardConfig {
   dhw_backup_heater?: string;
   /** Routeur solaire ECS (TOUG uniquement) : sondes simulées à 60 °C, ballon au-delà de 60 °C (switch « Forçage 60° »). */
   dhw_force_60?: string;
+  /** Composition du foyer réglée dans la PAC (aldes_usb ≥ 0.6.1 AquaAIR : « Household composition », 2 à 5+ personnes). */
+  household?: string;
+  /** Production d'eau chaude en cours (aldes_usb ≥ 0.8.0 AquaAIR, paquet développeur, expérimental : binary_sensor
+   *  « DHW heating », publié seulement pendant le suivi technique). */
+  dhw_heating?: string;
   energy?: EnergyConfig;
   cost?: EnergyConfig;
   vacation?: VacationConfig;

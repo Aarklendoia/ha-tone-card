@@ -91,6 +91,8 @@ export const styles = css`
   .chip.dhw { color: var(--tone-dhw); }
   .chip.warn { color: var(--warning-color, #ffa600); background: color-mix(in srgb, var(--warning-color, #ffa600) 14%, transparent); cursor: pointer; }
   .chip.alert { color: var(--error-color, #db4437); background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); cursor: pointer; }
+  .chip.clickable { cursor: pointer; }
+  .chip.static { cursor: default; }
   .power-graph {
     height: 32px;
     cursor: pointer;

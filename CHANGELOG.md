@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.22.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.21.0...v0.22.0) (2026-12-17)
+
+
+### Features
+
+* fill in empty editor fields from the gateway's entities ([#66](https://github.com/Aarklendoia/ha-tone-card/issues/66)) ([27efd18](https://github.com/Aarklendoia/ha-tone-card/commit/27efd18c3416f602a28bbbb67ec63db3f7f2d42e))
+
+## [0.21.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.20.0...v0.21.0) (2026-12-16)
+
+
+### Features
+
+* show when the heat pump is heating water ([#64](https://github.com/Aarklendoia/ha-tone-card/issues/64)) ([7ef055b](https://github.com/Aarklendoia/ha-tone-card/commit/7ef055b0608e68f9afd6c1885bd21df671f31c72))
+
+## [0.20.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.19.0...v0.20.0) (2026-12-16)
+
+
+### Features
+
+* support aldes_usb 0.8.0 and warn when the heat pump clock is out of sync ([#62](https://github.com/Aarklendoia/ha-tone-card/issues/62)) ([bd97798](https://github.com/Aarklendoia/ha-tone-card/commit/bd97798e7a2d02a1b5edfbf32bff0453c1c61744))
+
+## [0.19.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.2...v0.19.0) (2026-12-15)
+
+
+### Features
+
+* support aldes_usb 0.7.0 devices and warn on firmware mismatch ([#59](https://github.com/Aarklendoia/ha-tone-card/issues/59)) ([fbe275e](https://github.com/Aarklendoia/ha-tone-card/commit/fbe275eca2a1bff7b3c7d1d635a890a63e552b0f))
+
+## [0.18.2](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.1...v0.18.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* spell out personnes in the household composition ([#56](https://github.com/Aarklendoia/ha-tone-card/issues/56)) ([18a1184](https://github.com/Aarklendoia/ha-tone-card/commit/18a1184307aa3920b8fd639266c9afd08bca4b00))
+* translate the editor, spec values, config errors and card description ([#58](https://github.com/Aarklendoia/ha-tone-card/issues/58)) ([b88d4f8](https://github.com/Aarklendoia/ha-tone-card/commit/b88d4f80c321ac9aef3642f790f18eb181dc8c28))
+
+## [0.18.1](https://github.com/Aarklendoia/ha-tone-card/compare/v0.18.0...v0.18.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* stop waiting for a report as soon as the gateway switches ([#54](https://github.com/Aarklendoia/ha-tone-card/issues/54)) ([39bf898](https://github.com/Aarklendoia/ha-tone-card/commit/39bf898e12b8a4307847537c59e10213dbb5c805))
+
+## [0.18.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.17.0...v0.18.0) (2026-12-15)
+
+
+### Features
+
+* follow aldes_usb 0.6 gateway statuses, restart button and household composition ([#52](https://github.com/Aarklendoia/ha-tone-card/issues/52)) ([b7a4df5](https://github.com/Aarklendoia/ha-tone-card/commit/b7a4df561c7123c0bf106729c8fb382cb5ff1391))
+
 ## [0.17.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.16.0...v0.17.0) (2026-12-14)
 
 
