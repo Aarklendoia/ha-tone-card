@@ -1254,17 +1254,25 @@ export class ToneCard extends LitElement {
     const mode = this._st(c.dhw_mode);
     const level = this._st(c.dhw_level);
     // aldes_usb ≥ 0.5.2 : jauge en cinq niveaux (unité « /5 ») au lieu d'un pourcentage.
-    // L'écran de la T.One en dessine quatre vagues, celle du bas restant bleue au niveau 1 :
-    // 1 n'est donc pas un ballon vide, mais « bas » (il reste de quoi prendre une douche).
-    // 2 à 5 donnent 25, 50, 75 et 100 % ; 1 garde une demi-vague au fond et s'affiche « Bas ».
+    // Manuel de la T.One AquaAIR (p. 6) : le bandeau a quatre quarts. Niveau 1 = moins de 20 %,
+    // quart du bas clignotant ; 2 = 20 à 40 %, quart du bas fixe ; puis moitié, trois quarts, plein.
+    // Le niveau 1 n'est donc pas un ballon vide : il reste de quoi prendre une douche.
     const steps = Number(/^\/\s*(\d+)$/.exec(level?.attributes.unit_of_measurement ?? "")?.[1]);
     const raw = isAvailable(level) ? Number(level!.state) : NaN;
-    const low = steps > 1 && Number.isFinite(raw) && raw <= 1;
+    const stepped = steps > 1 && Number.isFinite(raw);
+    const step = stepped ? Math.max(1, Math.min(steps, Math.round(raw))) : NaN;
+    const low = stepped && step === 1;
     const pct = !Number.isFinite(raw)
       ? undefined
-      : steps > 1
-        ? (Math.max(0.5, Math.min(steps - 1, raw - 1)) / (steps - 1)) * 100
+      : stepped
+        ? (Math.max(1, step - 1) / (steps - 1)) * 100
         : Math.max(0, Math.min(100, raw));
+    // Ce que dit le niveau : une fourchette, pas un pourcentage précis.
+    const from = Math.round(((step - 1) / steps) * 100);
+    const to = Math.round((step / steps) * 100);
+    const label = !stepped
+      ? pct !== undefined ? `${Math.round(pct)}%` : "—"
+      : low ? `< ${to} %` : step === steps ? `> ${from} %` : `${from}–${to} %`;
     const options: string[] = mode?.attributes.options ?? [];
     const top = this._fmt(c.dhw_temperature_top, 0);
     const bottom = this._fmt(c.dhw_temperature_bottom, 0);
@@ -1312,9 +1320,9 @@ export class ToneCard extends LitElement {
         <div class="section-title"><ha-icon icon="mdi:water-boiler"></ha-icon>${t("dhw")}</div>
         <div class="dhw">
           <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${steps > 1 && pct !== undefined ? `${t("level")} ${raw}/${steps}` : t("level")}>
-            <div class="fill" style="height:${pct ?? 0}%"></div>
+            <div class="fill ${low ? "low" : ""}" style="height:${pct ?? 0}%"></div>
             ${steps > 2 ? Array.from({ length: steps - 2 }, (_, i) => html`<div class="tick" style="bottom:${((i + 1) / (steps - 1)) * 100}%"></div>`) : nothing}
-            <div class="pct"><span>${low ? t("dhw_low") : pct !== undefined ? `${Math.round(pct)}%` : "—"}</span></div>
+            <div class="pct"><span>${label}</span></div>
           </div>
           <div class="dhw-info">
             ${top || bottom

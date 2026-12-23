@@ -428,7 +428,7 @@ export const styles = css`
   .tank {
     position: relative;
     flex: 0 0 auto;
-    width: 44px;
+    width: 52px;
     height: 80px;
     border-radius: 14px;
     border: 2px solid var(--divider-color, rgba(0, 0, 0, 0.2));
@@ -442,6 +442,14 @@ export const styles = css`
     bottom: 0;
     background: linear-gradient(0deg, color-mix(in srgb, var(--tone-dhw) 55%, #4fa3ff), var(--tone-dhw));
     transition: height 0.6s ease;
+  }
+  /* Niveau 1 : le quart du bas clignote sur la PAC ; ici, une pulsation lente. */
+  .tank .fill.low { animation: dhw-low 2s ease-in-out infinite; }
+  @keyframes dhw-low {
+    50% { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tank .fill.low { animation: none; opacity: 0.6; }
   }
   .tank .tick {
     position: absolute;
@@ -461,6 +469,7 @@ export const styles = css`
     border-radius: 6px;
     background: color-mix(in srgb, var(--card-background-color, #fff) 75%, transparent);
     font-size: 0.75em;
+    white-space: nowrap;
     font-weight: 600;
     line-height: 1.3;
     color: var(--primary-text-color);
