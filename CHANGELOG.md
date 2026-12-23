@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.1](https://github.com/Aarklendoia/ha-tone-card/compare/v0.22.0...v0.22.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* draw the hot water gauge in quarters, as the T.One does ([#70](https://github.com/Aarklendoia/ha-tone-card/issues/70)) ([5222e26](https://github.com/Aarklendoia/ha-tone-card/commit/5222e268558c4800f13c8234f206a053a2782046))
+* show hot water level 1 as Low, not 0 % ([#68](https://github.com/Aarklendoia/ha-tone-card/issues/68)) ([8c09ff8](https://github.com/Aarklendoia/ha-tone-card/commit/8c09ff86f468609f967845f7fbad14eca1470e39))
+
 ## [0.22.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.21.0...v0.22.0) (2026-12-17)
 
 
