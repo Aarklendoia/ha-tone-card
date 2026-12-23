@@ -1254,13 +1254,16 @@ export class ToneCard extends LitElement {
     const mode = this._st(c.dhw_mode);
     const level = this._st(c.dhw_level);
     // aldes_usb ≥ 0.5.2 : jauge en cinq niveaux (unité « /5 ») au lieu d'un pourcentage.
-    // Le niveau 1 est le ballon vide et le dernier le ballon plein : 1 à 5 donnent 0, 25, 50, 75 et 100 %.
+    // L'écran de la T.One en dessine quatre vagues, celle du bas restant bleue au niveau 1 :
+    // 1 n'est donc pas un ballon vide, mais « bas » (il reste de quoi prendre une douche).
+    // 2 à 5 donnent 25, 50, 75 et 100 % ; 1 garde une demi-vague au fond et s'affiche « Bas ».
     const steps = Number(/^\/\s*(\d+)$/.exec(level?.attributes.unit_of_measurement ?? "")?.[1]);
     const raw = isAvailable(level) ? Number(level!.state) : NaN;
+    const low = steps > 1 && Number.isFinite(raw) && raw <= 1;
     const pct = !Number.isFinite(raw)
       ? undefined
       : steps > 1
-        ? (Math.max(0, Math.min(steps - 1, raw - 1)) / (steps - 1)) * 100
+        ? (Math.max(0.5, Math.min(steps - 1, raw - 1)) / (steps - 1)) * 100
         : Math.max(0, Math.min(100, raw));
     const options: string[] = mode?.attributes.options ?? [];
     const top = this._fmt(c.dhw_temperature_top, 0);
@@ -1311,7 +1314,7 @@ export class ToneCard extends LitElement {
           <div class="tank" @click=${() => this._moreInfo(c.dhw_level)} title=${steps > 1 && pct !== undefined ? `${t("level")} ${raw}/${steps}` : t("level")}>
             <div class="fill" style="height:${pct ?? 0}%"></div>
             ${steps > 2 ? Array.from({ length: steps - 2 }, (_, i) => html`<div class="tick" style="bottom:${((i + 1) / (steps - 1)) * 100}%"></div>`) : nothing}
-            <div class="pct"><span>${pct !== undefined ? `${Math.round(pct)}%` : "—"}</span></div>
+            <div class="pct"><span>${low ? t("dhw_low") : pct !== undefined ? `${Math.round(pct)}%` : "—"}</span></div>
           </div>
           <div class="dhw-info">
             ${top || bottom
