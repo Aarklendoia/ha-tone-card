@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.2](https://github.com/Aarklendoia/ha-tone-card/compare/v0.22.1...v0.22.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* translate the gateway messages missing in French ([#71](https://github.com/Aarklendoia/ha-tone-card/issues/71)) ([01904df](https://github.com/Aarklendoia/ha-tone-card/commit/01904df3dd94e1a8ecf33727b9e30ee9e997ae21))
+
 ## [0.22.1](https://github.com/Aarklendoia/ha-tone-card/compare/v0.22.0...v0.22.1) (2026-12-23)
 
 
