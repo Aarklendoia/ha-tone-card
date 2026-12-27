@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/Aarklendoia/ha-tone-card/compare/v0.22.2...v0.23.0) (2026-12-27)
+
+
+### Features
+
+* show which rooms are heating or cooling ([#73](https://github.com/Aarklendoia/ha-tone-card/issues/73)) ([6ca4c51](https://github.com/Aarklendoia/ha-tone-card/commit/6ca4c51367000dc8f70f3cd28f7de14a77670530))
+
 ## [0.22.2](https://github.com/Aarklendoia/ha-tone-card/compare/v0.22.1...v0.22.2) (2026-12-26)
 
 
