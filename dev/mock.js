@@ -25,6 +25,11 @@ const climate = (id, name, cur, target, mode) =>
 const states = Object.fromEntries([
   // aldes_usb
   s("select.aldes_global_air_mode", "Heating comfort", { options: AIR_MODES, friendly_name: "Global air mode" }),
+  s("binary_sensor.chauffe_sejour", "on", { friendly_name: "Chauffe séjour" }),
+  s("binary_sensor.chauffe_cuisine", "on", { friendly_name: "Chauffe cuisine" }),
+  s("binary_sensor.chauffe_chambre", "on", { friendly_name: "Chauffe chambre (thermostat arrêté)" }),
+  s("binary_sensor.chauffe_bureau", "off", { friendly_name: "Chauffe bureau" }),
+  s("binary_sensor.clim_sejour", "on", { friendly_name: "Clim séjour" }),
   climate("climate.aldes_k1", "K1", 20.5, 21, "heat"),
   climate("climate.aldes_k2", "K2", 19.2, 19, "heat"),
   climate("climate.aldes_k3", "K3", 18.1, 20, "off"),
@@ -223,10 +228,10 @@ const CONFIGS = [
     technical: { compressor_frequency: "sensor.aldes_compressor_frequency", compressor_target_frequency: "sensor.aldes_compressor_target_frequency", compressor_outlet_temperature: "sensor.aldes_compressor_outlet_temperature", gas_temperature: "sensor.aldes_gas_line_th3_temperature", outside_exchanger_temperature: "sensor.aldes_outdoor_exchanger_thor1_temperature", hp_temperature: "sensor.aldes_hp_temperature", monitoring_start: "button.aldes_report_switch_to_technical_monitoring_0x24", monitoring_stop: "button.aldes_report_switch_to_normal_monitoring_0x21", active_report: "sensor.aldes_active_report", valve_12_actual_angle: "sensor.aldes_three_way_valve_1_2_actual_angle", valve_12_target_angle: "sensor.aldes_three_way_valve_1_2_target_angle", valve_14_actual_angle: "sensor.aldes_three_way_valve_1_4_actual_angle", valve_14_target_angle: "sensor.aldes_three_way_valve_1_4_target_angle", indoor_fan_speed: "sensor.aldes_indoor_fan_speed" },
     programs: { a: "sensor.aldes_program_a_schedule", b: "sensor.aldes_program_b_schedule", c: "sensor.aldes_program_c_schedule", d: "sensor.aldes_program_d_schedule" },
     rooms: [
-      { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline" },
-      { name: "Cuisine", climate: "climate.aldes_k2" },
-      { name: "Chambre", climate: "climate.aldes_k3", icon: "mdi:bed-outline" },
-      { name: "Bureau", climate: "climate.aldes_k4" },
+      { name: "Séjour", climate: "climate.aldes_k1", icon: "mdi:sofa-outline", active: "binary_sensor.chauffe_sejour" },
+      { name: "Cuisine", climate: "climate.aldes_k2", active: "binary_sensor.chauffe_cuisine" },
+      { name: "Chambre", climate: "climate.aldes_k3", icon: "mdi:bed-outline", active: "binary_sensor.chauffe_chambre" },
+      { name: "Bureau", climate: "climate.aldes_k4", active: "binary_sensor.chauffe_bureau" },
     ],
   },
   {
@@ -239,7 +244,7 @@ const CONFIGS = [
     dhw_backup_heater: "binary_sensor.toug_resistance_appoint", dhw_force_60: "switch.toug_forcage_60",
     energy: { heating: "sensor.toug_conso_chauffage", dhw: "sensor.toug_conso_eau_chaude", heating_backup: "sensor.toug_conso_chauffage_appoint", dhw_backup: "sensor.toug_conso_eau_chaude_appoint" },
     rooms: [
-      { name: "Séjour", setpoint: "number.thermostat_k1a", temperature: "sensor.temperature_sejour", humidity: "sensor.humidite_sejour", vents: ["binary_sensor.canal_k1a", "binary_sensor.canal_k1b"] },
+      { name: "Séjour", setpoint: "number.thermostat_k1a", temperature: "sensor.temperature_sejour", humidity: "sensor.humidite_sejour", active: "binary_sensor.clim_sejour", vents: ["binary_sensor.canal_k1a", "binary_sensor.canal_k1b"] },
       { name: "Chambre", setpoint: "number.thermostat_k2", temperature: "sensor.temperature_chambre", vents: "binary_sensor.canal_k2" },
     ],
   },

@@ -42,6 +42,8 @@ export interface RoomConfig {
   humidity?: string;
   /** Consigne en entité number (TOUG : number.thermostat_k1a) si pas de climate. */
   setpoint?: string;
+  /** Pièce en train de chauffer ou de refroidir : binary_sensor on = flamme ou flocon, selon le mode. */
+  active?: string;
   /** Bouche(s) motorisée(s) de la pièce : binary_sensor on = active. TOUG : « Canal K1a » (canal actif lu par
    *  la télécommande) ou « Commande K1a » (12 V détecté sur la bouche ; vérin thermique, donc sans tension
    *  la bouche n'est pas forcément fermée). */
