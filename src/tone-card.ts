@@ -434,7 +434,7 @@ export class ToneCard extends LitElement {
       ...Object.values(c.technical ?? {}),
       ...Object.values(c.tariffs ?? {}),
     ];
-    for (const r of c.rooms ?? []) ids.push(r.climate, r.temperature, r.humidity, r.setpoint, ...asArray(r.vents));
+    for (const r of c.rooms ?? []) ids.push(r.climate, r.temperature, r.humidity, r.setpoint, r.active, ...asArray(r.vents));
     return ids.filter((x): x is string => !!x);
   }
 
@@ -1189,12 +1189,28 @@ export class ToneCard extends LitElement {
     const spEnabled = !!spId && Number.isFinite(sp) && kind !== "off" && isAvailable(climate ?? setpointEntity);
 
     const vents = asArray(room.vents);
+    const active = kind !== "off" && this._st(room.active)?.state === "on";
+    // Avec `active`, la flamme et le flocon disent « en cours » : l'icône par défaut ne les reprend pas.
+    const icon = room.icon ?? (kind === "off" || room.active ? "mdi:thermostat" : KIND_ICON[kind]);
 
     return html`
       <div class="room ${kind} ${main && !isAvailable(main) ? "unavailable" : ""}">
         <div class="room-head" @click=${() => this._moreInfo(mainId)}>
-          <ha-icon .icon=${room.icon ?? (kind === "off" ? "mdi:thermostat" : KIND_ICON[kind])}></ha-icon>
+          <ha-icon .icon=${icon}></ha-icon>
           <span class="room-name">${name}</span>
+          ${active
+            ? html`<ha-icon
+                class="room-active"
+                role="img"
+                .icon=${KIND_ICON[kind]}
+                title=${t(kind === "cool" ? "room_cooling" : "room_heating")}
+                aria-label=${t(kind === "cool" ? "room_cooling" : "room_heating")}
+                @click=${(ev: Event) => {
+                  ev.stopPropagation();
+                  this._moreInfo(room.active);
+                }}
+              ></ha-icon>`
+            : nothing}
         </div>
         <div class="room-temp">
           <span class="big">${Number.isFinite(tempNum) ? `${tempNum.toLocaleString(this.hass?.locale?.language, { minimumFractionDigits: tenths ? 1 : 0, maximumFractionDigits: tenths ? 1 : 0 })}°` : "—"}</span>

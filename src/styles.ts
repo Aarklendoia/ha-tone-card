@@ -351,6 +351,17 @@ export const styles = css`
     min-width: 0;
   }
   .room-head ha-icon { --mdc-icon-size: 18px; color: var(--room-color); }
+  .room-head .room-active {
+    --mdc-icon-size: 22px;
+    flex: none;
+    animation: room-active 2s ease-in-out infinite;
+  }
+  @keyframes room-active {
+    50% { transform: scale(0.88); opacity: 0.6; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .room-head .room-active { animation: none; }
+  }
   .room-name {
     font-weight: 500;
     overflow: hidden;

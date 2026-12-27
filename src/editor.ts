@@ -194,6 +194,7 @@ const ROOM_SCHEMA = [
   entity("climate", "climate"),
   { type: "grid", name: "", schema: [entity("temperature", "sensor"), entity("humidity", "sensor")] },
   entity("setpoint", "number"),
+  entity("active", "binary_sensor"),
   { name: "vents", selector: { entity: { domain: "binary_sensor", multiple: true } } },
 ];
 
@@ -288,7 +289,8 @@ const LABELS_FR = {
   temperature: "Température mesurée",
   humidity: "Humidité",
   setpoint: "Consigne (number, TOUG)",
-  vents: "Bouches (binary_sensor)",
+  active: "Chauffe ou clim en cours (binary_sensor)",
+  vents: "Bouches (binary_sensor, TOUG)",
   opt_reversible: "Réversible",
   opt_heating: "Chauffage seul",
   opt_day: "Aujourd'hui",
@@ -408,7 +410,8 @@ const LABELS_EN: Record<keyof typeof LABELS_FR, string> = {
   temperature: "Measured temperature",
   humidity: "Humidity",
   setpoint: "Setpoint (number, TOUG)",
-  vents: "Vents (binary_sensor)",
+  active: "Heating or cooling now (binary_sensor)",
+  vents: "Vents (binary_sensor, TOUG)",
   opt_reversible: "Reversible",
   opt_heating: "Heating only",
   opt_day: "Today",
